@@ -1,0 +1,18 @@
+.cc-comments {
+  input:not([type="checkbox"], [type="submit"], [type="hidden"]),
+  textarea {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    padding: 0.6rem 1rem;
+    background: var(--cc-ground);
+    border: 2px solid var(--cc-rule-strong);
+    border-radius: var(--cc-radius-sm);
+    color: var(--cc-ink);
+    font: inherit;
+  }
+
+  a { text-decoration: underline; text-underline-offset: 0.18em; }
+
+  .submit { border: 0; cursor: pointer; }
+}

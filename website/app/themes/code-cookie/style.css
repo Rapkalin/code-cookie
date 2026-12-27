@@ -1,0 +1,1276 @@
+@charset "UTF-8";
+/*!
+Theme Name: Code Cookie
+Theme URI: https://codecookie.fr
+Author: Rapkalin & Noweh
+Description: Thème maison de Code Cookie — blog de développement. Hybride : gabarits PHP, design piloté par theme.json.
+Requires at least: 6.5
+Requires PHP: 8.5
+License: GPL-2.0-or-later
+Text Domain: code-cookie
+*/
+/* Semantic tokens. Dark is the default scheme; light is opt-in via
+   [data-scheme="light"], set client-side so a cached page still flips. */
+:root {
+  --cc-ground: #1E2731;
+  --cc-plate: #2E3844;
+  --cc-chip: #3A4654;
+  --cc-rule: #44515F;
+  --cc-rule-strong: #8094A6;
+  --cc-ink: #F2F5F7;
+  --cc-ink-soft: #A9B6C2;
+  --cc-caramel: #FBB04D;
+  --cc-orange: #EB8518;
+  --cc-earth: #E67D5E;
+  --cc-mint: #6FBF9B;
+  /* Flavours as TEXT: only the baked variants clear 4.5:1 on a light ground,
+     so each flavour carries a separate ink token. */
+  --cc-accent-ink: #FBB04D;
+  --cc-caramel-ink: #FBB04D;
+  --cc-orange-ink: #EB8518;
+  --cc-earth-ink: #E67D5E;
+  --cc-mint-ink: #6FBF9B;
+  /* Cover tints: a muted bed behind the drawn cookie, one per flavour. */
+  --cc-caramel-tint: #4A3A22;
+  --cc-orange-tint: #4A3118;
+  --cc-earth-tint: #4A2E24;
+  --cc-mint-tint: #1E4438;
+  --cc-radius: 22px;
+  --cc-radius-sm: 16px;
+  --cc-pill: 999px;
+}
+
+[data-scheme=light] {
+  --cc-ground: #F0F1F2;
+  --cc-plate: #FFFFFF;
+  --cc-chip: #DFE3E7;
+  --cc-rule: #DFE3E7;
+  --cc-rule-strong: #556068;
+  --cc-ink: #1E2731;
+  --cc-ink-soft: #556068;
+  --cc-accent-ink: #8A5A12;
+  --cc-caramel-ink: #8A5A12;
+  --cc-orange-ink: #9A5410;
+  --cc-earth-ink: #A8402A;
+  --cc-mint-ink: #1F6B4E;
+  --cc-caramel-tint: #FBEBD2;
+  --cc-orange-tint: #FAE3CE;
+  --cc-earth-tint: #FAE0D7;
+  --cc-mint-tint: #DCEFE6;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+#cc-main {
+  padding-bottom: 4rem;
+}
+
+#cc-main:focus {
+  outline: none;
+}
+
+body {
+  margin: 0;
+  background: var(--cc-ground);
+  color: var(--cc-ink);
+  font-family: var(--wp--preset--font-family--body);
+  font-size: var(--wp--preset--font-size--medium);
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--wp--preset--font-family--display);
+  font-weight: 800;
+  line-height: 1.12;
+  margin: 0;
+}
+
+a {
+  color: var(--cc-accent-ink);
+  text-decoration: none;
+}
+
+a:hover, a:focus-visible {
+  color: var(--cc-ink);
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+code, pre {
+  font-family: var(--wp--preset--font-family--mono);
+}
+
+:focus-visible {
+  outline: 3px solid var(--cc-accent-ink);
+  outline-offset: 3px;
+}
+
+.cc-shell {
+  max-width: 1140px;
+  margin: 0 auto;
+  padding-inline: 2rem;
+}
+
+.cc-prose {
+  max-width: 760px;
+  margin-inline: auto;
+}
+
+.screen-reader-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.cc-skip-link {
+  position: absolute;
+  left: -9999px;
+}
+.cc-skip-link:focus {
+  left: 1rem;
+  top: 1rem;
+  z-index: 100;
+  background: var(--cc-caramel);
+  color: #1E2731;
+  padding: 0.75rem 1.25rem;
+  border-radius: var(--cc-pill);
+  font-weight: 700;
+}
+
+.cc-header {
+  background: var(--cc-plate);
+}
+.cc-header__inner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 1.125rem;
+}
+.cc-header__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  align-items: center;
+}
+.cc-header__nav > ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cc-header__nav li {
+  position: relative;
+}
+.cc-header__nav a {
+  display: inline-block;
+  font-family: var(--wp--preset--font-family--display);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--cc-ink);
+  background: var(--cc-chip);
+  border-radius: var(--cc-pill);
+  padding: 0.55rem 1.125rem;
+  line-height: 1.3;
+}
+.cc-header {
+  /* A parent with children wears a chevron drawn in CSS, so no extra markup. */
+}
+.cc-header__nav .menu-item-has-children > a::after {
+  content: "";
+  display: inline-block;
+  width: 0.42em;
+  height: 0.42em;
+  margin-left: 0.5em;
+  vertical-align: 0.14em;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+.cc-header__nav .sub-menu {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: 0;
+  z-index: 20;
+  display: none;
+  min-width: 13rem;
+  margin: 0;
+  padding: 0.5rem;
+  list-style: none;
+  background: var(--cc-chip);
+  border-radius: var(--cc-radius-sm);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+}
+.cc-header {
+  /* Bridges the gap under the button: without it the pointer leaves the item on
+     its way down and the submenu closes. */
+}
+.cc-header__nav .sub-menu::before {
+  content: "";
+  position: absolute;
+  inset: -0.5rem 0 auto;
+  height: 0.5rem;
+}
+.cc-header {
+  /* Opens on hover for a pointer, on focus for a keyboard. */
+}
+.cc-header__nav li:hover > .sub-menu, .cc-header__nav li:focus-within > .sub-menu {
+  display: block;
+}
+.cc-header {
+  /* Escape closes it without moving the pointer or the focus. */
+}
+.cc-header__nav li.is-dismissed > .sub-menu {
+  display: none;
+}
+.cc-header__nav .sub-menu a {
+  display: block;
+  width: 100%;
+  background: transparent;
+  border-radius: 0.6rem;
+  font-size: 0.9375rem;
+  padding: 0.45rem 0.75rem;
+}
+.cc-header__nav .sub-menu a:hover, .cc-header__nav .sub-menu a:focus-visible {
+  background: var(--cc-plate);
+  color: var(--cc-ink);
+}
+
+/* No hover on a touch screen: the submenu unfolds in place instead of floating. */
+@media (max-width: 860px) {
+  .cc-header__nav .sub-menu {
+    position: static;
+    display: block;
+    min-width: 0;
+    padding: 0.35rem 0 0 0.75rem;
+    background: transparent;
+    box-shadow: none;
+  }
+  .cc-header__nav .menu-item-has-children > a::after,
+  .cc-header__nav .sub-menu::before {
+    display: none;
+  }
+}
+.cc-menu-toggle {
+  display: none;
+  background: var(--cc-chip);
+  border: 0;
+  border-radius: var(--cc-pill);
+  color: var(--cc-ink);
+  cursor: pointer;
+  font-family: var(--wp--preset--font-family--display);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.3;
+  padding: 0.7rem 1.25rem;
+}
+.cc-menu-toggle[aria-expanded=true] {
+  box-shadow: inset 0 0 0 2px var(--cc-rule-strong);
+}
+
+/* Without JavaScript the menu stays unfolded: nothing could open it. */
+@media (max-width: 860px) and (scripting: enabled) {
+  .cc-menu-toggle {
+    display: block;
+  }
+  .cc-header__nav {
+    display: none;
+    flex-basis: 100%;
+  }
+  .cc-header__nav.is-open {
+    display: flex;
+  }
+  .cc-header__nav > ul {
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%;
+  }
+}
+.cc-search input {
+  background: var(--cc-ground);
+  border: 2px solid var(--cc-rule-strong);
+  border-radius: var(--cc-pill);
+  color: var(--cc-ink);
+  font-family: var(--wp--preset--font-family--body);
+  font-size: 0.9375rem;
+  padding: 0.6rem 1.125rem;
+  width: 10rem;
+}
+
+.cc-search input::placeholder {
+  color: var(--cc-ink-soft);
+  opacity: 1;
+}
+
+.cc-scheme-toggle {
+  background: var(--cc-chip);
+  border: 0;
+  border-radius: var(--cc-pill);
+  width: 46px;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  color: var(--cc-caramel);
+}
+.cc-scheme-toggle svg {
+  width: 26px;
+  height: 26px;
+}
+.cc-scheme-toggle {
+  /* The bite and the chips are punched with the button's own surface, so they
+     follow the scheme. */
+}
+.cc-scheme-toggle__bite, .cc-scheme-toggle__chip {
+  fill: var(--cc-chip);
+}
+.cc-scheme-toggle {
+  /* The icon states what you are looking at: a whole cookie in light, a bitten
+     one — the crescent moon — in dark. */
+}
+.cc-scheme-toggle__bite {
+  display: none;
+}
+
+[data-scheme=dark] .cc-scheme-toggle__bite {
+  display: inline;
+}
+
+/* Shared by the header and the footer: one markup, one stylesheet. */
+.cc-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  color: var(--cc-ink);
+}
+.cc-brand:hover, .cc-brand:focus-visible {
+  color: var(--cc-ink);
+}
+.cc-brand__mark {
+  flex: 0 0 auto;
+  display: block;
+  width: 44px;
+  height: 44px;
+}
+.cc-brand__dough {
+  fill: var(--cc-caramel);
+}
+.cc-brand__chip {
+  fill: var(--cc-plate);
+}
+.cc-brand__wordmark {
+  font-family: var(--wp--preset--font-family--display);
+  font-size: 1.8rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.cc-brand .custom-logo {
+  max-height: 48px;
+  width: auto;
+}
+
+/* On the plate-coloured header the chips must read against the plate; in the
+   footer's legal strip the surface changes, so the chip follows the surface. */
+.cc-footer .cc-brand__mark {
+  width: 36px;
+  height: 36px;
+}
+.cc-footer .cc-brand__wordmark {
+  font-size: 1.4375rem;
+}
+
+.cc-button {
+  display: inline-block;
+  background: var(--cc-caramel);
+  color: #1E2731;
+  font-family: var(--wp--preset--font-family--display);
+  font-weight: 700;
+  font-size: 1.1875rem;
+  line-height: 1.2;
+  padding: 0.9rem 1.75rem;
+  border: 0;
+  border-radius: var(--cc-pill);
+  cursor: pointer;
+}
+.cc-button:hover, .cc-button:focus-visible {
+  color: #1E2731;
+  filter: brightness(1.08);
+}
+.cc-button--small {
+  font-size: 0.9375rem;
+  padding: 0.4rem 0.95rem;
+}
+.cc-button--ghost {
+  background: var(--cc-chip);
+  color: var(--cc-ink);
+}
+.cc-button--ghost:hover, .cc-button--ghost:focus-visible {
+  color: var(--cc-ink);
+}
+
+.cc-pill {
+  display: inline-block;
+  background: var(--cc-chip);
+  color: var(--cc-ink);
+  border-radius: var(--cc-pill);
+  padding: 0.375rem 0.85rem;
+  font-size: 0.875rem;
+}
+.cc-pill--link {
+  font-family: var(--wp--preset--font-family--display);
+  font-weight: 700;
+  font-size: 1.0625rem;
+  padding: 0.6rem 1.25rem;
+}
+
+.cc-hero {
+  background: var(--cc-plate);
+  padding-block: 3rem 3.5rem;
+}
+.cc-hero__inner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2.75rem;
+  align-items: center;
+}
+.cc-hero__body {
+  flex: 999 1 420px;
+  min-width: 0;
+}
+.cc-hero__art {
+  flex: 1 1 320px;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+.cc-hero__flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  background: var(--cc-caramel);
+  color: #1E2731;
+  border-radius: var(--cc-pill);
+  padding: 0.44rem 1rem;
+  font-family: var(--wp--preset--font-family--display);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+.cc-hero__title {
+  font-size: clamp(2.25rem, 5vw, 3.625rem);
+  line-height: 1.05;
+  margin: 0 0 1.125rem;
+}
+.cc-hero__title a {
+  color: var(--cc-ink);
+}
+.cc-hero__excerpt {
+  margin: 0 0 1.625rem;
+  font-size: 1.1875rem;
+  line-height: 1.6;
+  color: var(--cc-ink-soft);
+  max-width: 54ch;
+}
+.cc-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.875rem;
+  align-items: center;
+  margin: 0;
+}
+.cc-hero__byline {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-size: 0.9375rem;
+  color: var(--cc-ink-soft);
+}
+.cc-hero__avatar {
+  border-radius: 50%;
+}
+
+.cc-scene {
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+}
+.cc-scene__crumb {
+  fill: var(--cc-rule);
+}
+.cc-scene__window {
+  fill: var(--cc-ground);
+}
+.cc-scene__bar {
+  fill: var(--cc-chip);
+}
+.cc-scene__line {
+  fill: var(--cc-rule);
+}
+.cc-scene__cookie {
+  fill: var(--cc-caramel);
+}
+.cc-scene__bite, .cc-scene__chip {
+  fill: var(--cc-plate);
+}
+.cc-scene__dot--caramel {
+  fill: var(--cc-caramel);
+}
+.cc-scene__dot--earth {
+  fill: var(--cc-earth);
+}
+.cc-scene__dot--mint {
+  fill: var(--cc-mint);
+}
+
+.cc-section {
+  padding-block: 3.5rem 0;
+}
+.cc-section__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.75rem;
+}
+.cc-section__title {
+  font-size: clamp(1.75rem, 3.5vw, 2.25rem);
+  margin: 0 0 1.5rem;
+}
+.cc-section__head .cc-section__title {
+  margin: 0;
+}
+.cc-section__more {
+  margin: 1.75rem 0 0;
+  text-align: center;
+}
+
+/* The four flavour names, quoted so Sass treats them as strings and not as the
+   CSS colour keyword `orange`. Mirrors the cases of the PHP Flavour enum: the
+   two lists must stay in step. */
+.cc-card {
+  background: var(--cc-plate);
+  border-radius: var(--cc-radius);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.cc-card__cover {
+  display: block;
+}
+.cc-card__cover img {
+  width: 100%;
+  aspect-ratio: 2/1;
+  object-fit: cover;
+}
+.cc-card__body {
+  padding: 1.25rem 1.375rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  flex: 1 1 auto;
+}
+.cc-card__title {
+  font-size: 1.4375rem;
+  line-height: 1.2;
+}
+.cc-card__title a {
+  color: var(--cc-ink);
+}
+.cc-card__excerpt {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--cc-ink-soft);
+}
+
+/* Drawn cover, shown when a post has no usable featured image. Same ratio as a
+   real thumbnail so a mixed row never jumps. */
+.cc-cover {
+  display: block;
+}
+.cc-cover svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2/1;
+}
+.cc-cover__chip {
+  fill: var(--cc-ground);
+}
+.cc-cover__crumb {
+  opacity: 0.55;
+}
+
+/* One rule per flavour, generated from the same four names the PHP enum emits. */
+.cc-card__cover--caramel {
+  background: var(--cc-caramel-tint);
+}
+.cc-card__cover--caramel .cc-cover__cookie,
+.cc-card__cover--caramel .cc-cover__crumb {
+  fill: var(--cc-caramel);
+}
+.cc-card__cover--caramel {
+  /* The bite is punched with the bed behind it, so it reads as a bite. */
+}
+.cc-card__cover--caramel .cc-cover__bite {
+  fill: var(--cc-caramel-tint);
+}
+
+.cc-badge--caramel {
+  background: var(--cc-caramel);
+}
+
+.cc-card__cover--orange {
+  background: var(--cc-orange-tint);
+}
+.cc-card__cover--orange .cc-cover__cookie,
+.cc-card__cover--orange .cc-cover__crumb {
+  fill: var(--cc-orange);
+}
+.cc-card__cover--orange {
+  /* The bite is punched with the bed behind it, so it reads as a bite. */
+}
+.cc-card__cover--orange .cc-cover__bite {
+  fill: var(--cc-orange-tint);
+}
+
+.cc-badge--orange {
+  background: var(--cc-orange);
+}
+
+.cc-card__cover--earth {
+  background: var(--cc-earth-tint);
+}
+.cc-card__cover--earth .cc-cover__cookie,
+.cc-card__cover--earth .cc-cover__crumb {
+  fill: var(--cc-earth);
+}
+.cc-card__cover--earth {
+  /* The bite is punched with the bed behind it, so it reads as a bite. */
+}
+.cc-card__cover--earth .cc-cover__bite {
+  fill: var(--cc-earth-tint);
+}
+
+.cc-badge--earth {
+  background: var(--cc-earth);
+}
+
+.cc-card__cover--mint {
+  background: var(--cc-mint-tint);
+}
+.cc-card__cover--mint .cc-cover__cookie,
+.cc-card__cover--mint .cc-cover__crumb {
+  fill: var(--cc-mint);
+}
+.cc-card__cover--mint {
+  /* The bite is punched with the bed behind it, so it reads as a bite. */
+}
+.cc-card__cover--mint .cc-cover__bite {
+  fill: var(--cc-mint-tint);
+}
+
+.cc-badge--mint {
+  background: var(--cc-mint);
+}
+
+.cc-badge {
+  align-self: flex-start;
+  display: inline-block;
+  background: var(--cc-caramel);
+  color: #1E2731;
+  border-radius: var(--cc-pill);
+  padding: 0.25rem 0.75rem;
+  font-family: var(--wp--preset--font-family--display);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.cc-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+@media (max-width: 900px) {
+  .cc-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .cc-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.cc-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 2rem;
+}
+
+.cc-filter {
+  display: inline-block;
+  font-family: var(--wp--preset--font-family--display);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.3;
+  padding: 0.5rem 1.05rem;
+  border-radius: var(--cc-pill);
+  border: 2px solid var(--cc-rule);
+  color: var(--cc-ink);
+}
+.cc-filter:hover, .cc-filter:focus-visible {
+  color: var(--cc-ink);
+}
+.cc-filter {
+  /* The active filter is filled, so it does not rely on colour alone. */
+}
+.cc-filter[aria-current=page] {
+  color: #1E2731;
+  border-color: transparent;
+}
+
+.cc-filter--caramel:hover, .cc-filter--caramel:focus-visible {
+  border-color: var(--cc-caramel);
+}
+.cc-filter--caramel[aria-current=page] {
+  background: var(--cc-caramel);
+}
+
+.cc-filter--orange:hover, .cc-filter--orange:focus-visible {
+  border-color: var(--cc-orange);
+}
+.cc-filter--orange[aria-current=page] {
+  background: var(--cc-orange);
+}
+
+.cc-filter--earth:hover, .cc-filter--earth:focus-visible {
+  border-color: var(--cc-earth);
+}
+.cc-filter--earth[aria-current=page] {
+  background: var(--cc-earth);
+}
+
+.cc-filter--mint:hover, .cc-filter--mint:focus-visible {
+  border-color: var(--cc-mint);
+}
+.cc-filter--mint[aria-current=page] {
+  background: var(--cc-mint);
+}
+
+.cc-card__excerpt + .cc-filters {
+  margin-top: 1.5rem;
+}
+
+.cc-jars {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  padding-block: 3.75rem 0;
+}
+@media (max-width: 760px) {
+  .cc-jars {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.cc-jar {
+  background: var(--cc-plate);
+  border-radius: var(--cc-radius);
+  padding: 1.875rem 2rem;
+  display: flex;
+  gap: 1.375rem;
+  align-items: flex-start;
+}
+.cc-jar__icon {
+  flex: 0 0 auto;
+  width: 76px;
+}
+.cc-jar__icon svg {
+  width: 76px;
+  height: 76px;
+  display: block;
+}
+.cc-jar__hole {
+  fill: var(--cc-plate);
+}
+.cc-jar__body {
+  min-width: 0;
+}
+.cc-jar__title {
+  font-size: 1.6875rem;
+  margin: 0 0 0.4rem;
+}
+.cc-jar__tagline {
+  margin: 0 0 1rem;
+  font-size: 0.96875rem;
+  line-height: 1.6;
+  color: var(--cc-ink-soft);
+}
+.cc-jar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0;
+}
+
+/* Same four names as the badges and the covers, same single source in PHP. */
+.cc-jar--caramel .cc-jar__fill {
+  fill: var(--cc-caramel);
+}
+.cc-jar--caramel .cc-jar__title {
+  color: var(--cc-caramel-ink);
+}
+.cc-jar--caramel .cc-button {
+  background: var(--cc-caramel);
+}
+
+.cc-jar--orange .cc-jar__fill {
+  fill: var(--cc-orange);
+}
+.cc-jar--orange .cc-jar__title {
+  color: var(--cc-orange-ink);
+}
+.cc-jar--orange .cc-button {
+  background: var(--cc-orange);
+}
+
+.cc-jar--earth .cc-jar__fill {
+  fill: var(--cc-earth);
+}
+.cc-jar--earth .cc-jar__title {
+  color: var(--cc-earth-ink);
+}
+.cc-jar--earth .cc-button {
+  background: var(--cc-earth);
+}
+
+.cc-jar--mint .cc-jar__fill {
+  fill: var(--cc-mint);
+}
+.cc-jar--mint .cc-jar__title {
+  color: var(--cc-mint-ink);
+}
+.cc-jar--mint .cc-button {
+  background: var(--cc-mint);
+}
+
+.cc-sessions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+@media (max-width: 760px) {
+  .cc-sessions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.cc-session {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  background: var(--cc-plate);
+  border-radius: 18px;
+  padding: 1.125rem 1.375rem;
+}
+.cc-session__time {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  padding: 0;
+  font-size: 1rem;
+}
+.cc-session__body {
+  min-width: 0;
+}
+.cc-session__title {
+  font-size: 1.25rem;
+  line-height: 1.25;
+  margin: 0 0 0.2rem;
+}
+.cc-session__title a {
+  color: var(--cc-ink);
+}
+.cc-session__topic {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--cc-ink-soft);
+}
+
+.cc-batch {
+  margin-top: 4rem;
+  background: var(--cc-caramel);
+  color: #1E2731;
+}
+.cc-batch__inner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2.25rem;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 2.75rem;
+}
+.cc-batch__pitch {
+  flex: 1 1 360px;
+  min-width: 0;
+  display: flex;
+  gap: 1.25rem;
+  align-items: center;
+}
+.cc-batch__icon {
+  flex: 0 0 auto;
+  width: 70px;
+}
+.cc-batch__icon svg {
+  width: 70px;
+  height: 70px;
+  display: block;
+}
+.cc-batch__envelope {
+  fill: #1E2731;
+}
+.cc-batch__flap {
+  stroke: var(--cc-caramel);
+}
+.cc-batch__stamp {
+  fill: var(--cc-earth);
+}
+.cc-batch__title {
+  font-size: 1.9375rem;
+  margin: 0 0 0.375rem;
+  color: #1E2731;
+}
+.cc-batch__text {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+.cc-batch__form {
+  flex: 1 1 320px;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+.cc-batch__form input {
+  flex: 999 1 180px;
+  min-width: 0;
+  background: #FFFFFF;
+  border: 2px solid #1E2731;
+  border-radius: var(--cc-pill);
+  color: #1E2731;
+  font-family: var(--wp--preset--font-family--body);
+  font-size: 1rem;
+  padding: 0.875rem 1.25rem;
+}
+.cc-batch__form button {
+  flex: 0 0 auto;
+  background: #1E2731;
+  color: var(--cc-caramel);
+  border: 0;
+  border-radius: var(--cc-pill);
+  font-family: var(--wp--preset--font-family--display);
+  font-weight: 700;
+  font-size: 1.125rem;
+  padding: 0.875rem 1.75rem;
+  cursor: pointer;
+}
+
+/* Article prose.
+   Links get their underline back here, and only here: the caramel contrasts
+   with the surrounding text at 1.68 in dark and 2.56 in light — far under the
+   3:1 that WCAG 1.4.1 demands when colour is the only cue. Navigation, cards
+   and buttons are standalone shapes, so they stay underline-free. */
+.cc-prose h1,
+.entry-content {
+  overflow-wrap: anywhere;
+}
+
+.cc-prose > header {
+  margin-bottom: 1.5rem;
+}
+
+.entry-content a {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1px;
+}
+.entry-content a:hover,
+.entry-content a:focus-visible {
+  text-decoration-thickness: 2px;
+}
+.entry-content .cc-button {
+  text-decoration: none;
+}
+
+/* Colours saved inside the posts, legible on one scheme only. The inline style
+   can only be beaten with !important. */
+.entry-content mark.has-inline-color {
+  color: var(--cc-mint-ink) !important;
+}
+
+/* These surfaces keep their colour in both schemes, so their text does too. */
+.entry-content .mode-see-also,
+.entry-content [style*="#2e3844" i] {
+  --cc-ink: #F2F5F7;
+  --cc-accent-ink: #FBB04D;
+  --cc-mint-ink: #6FBF9B;
+  color: var(--cc-ink);
+}
+
+.entry-content .info-bulle-component-front:not(.mode-see-also) {
+  --cc-ink: #1E2731;
+  --cc-accent-ink: #8A5A12;
+  --cc-mint-ink: #1F6B4E;
+}
+
+.entry-content .disable-read-also-span-back {
+  color: #FBB04D;
+}
+
+.cc-prose__meta a {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+/* Token colours (a11y-dark) are only legible on this dark ground — every one
+   clears 7:1 against #2b2b2b. Keep the block dark in the light scheme too. */
+pre.wp-block-code {
+  background: #2b2b2b;
+  color: #f8f8f2;
+  overflow: auto;
+  tab-size: 4;
+}
+pre.wp-block-code code {
+  font-family: var(--wp--preset--font-family--mono);
+  padding-left: 0;
+  white-space: pre;
+  word-break: normal;
+  overflow-wrap: normal;
+  line-height: 1.5;
+}
+
+.token.comment, .token.prolog, .token.doctype, .token.cdata {
+  color: #d4d0ab;
+}
+.token.punctuation {
+  color: #fefefe;
+}
+.token.property, .token.tag, .token.constant, .token.symbol, .token.deleted {
+  color: #ffa07a;
+}
+.token.selector, .token.attr-name, .token.string, .token.char, .token.builtin, .token.inserted {
+  color: #abe338;
+}
+.token.boolean, .token.number, .token.operator, .token.entity, .token.url, .token.variable, .token.keyword {
+  color: #00e0e0;
+}
+.token.atrule, .token.attr-value, .token.function, .token.regex, .token.important {
+  color: #ffd700;
+}
+.token.important, .token.bold {
+  font-weight: bold;
+}
+.token.italic {
+  font-style: italic;
+}
+
+.cc-comments input:not([type=checkbox], [type=submit], [type=hidden]),
+.cc-comments textarea {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  padding: 0.6rem 1rem;
+  background: var(--cc-ground);
+  border: 2px solid var(--cc-rule-strong);
+  border-radius: var(--cc-radius-sm);
+  color: var(--cc-ink);
+  font: inherit;
+}
+.cc-comments a {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.cc-comments .submit {
+  border: 0;
+  cursor: pointer;
+}
+
+/* "Les miettes" — the breadcrumb. */
+.cc-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--cc-ink-soft);
+  padding-block: 1.25rem 0;
+}
+.cc-crumbs a {
+  color: var(--cc-ink-soft);
+}
+.cc-crumbs a:hover {
+  color: var(--cc-ink);
+}
+.cc-crumbs__here {
+  color: var(--cc-ink);
+}
+
+.cc-pagination {
+  margin-block: 2.5rem;
+  text-align: center;
+}
+.cc-pagination ul {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cc-pagination li > .page-numbers {
+  display: inline-block;
+  min-width: 46px;
+  padding: 0.6rem 1rem;
+  border-radius: var(--cc-pill);
+  background: var(--cc-chip);
+  color: var(--cc-ink);
+  font-family: var(--wp--preset--font-family--display);
+  font-weight: 700;
+}
+.cc-pagination li > .page-numbers.current {
+  background: var(--cc-caramel);
+  color: #1E2731;
+}
+
+/* The homepage closes on the full-bleed batch band, which must touch the footer.
+   A sibling selector cannot express it: the band sits inside <main> and the
+   footer after it, so they are not siblings. */
+.home .cc-footer {
+  margin-top: 0;
+}
+
+.cc-footer {
+  background: var(--cc-plate);
+  margin-top: 4rem;
+}
+.cc-footer__inner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2.5rem;
+  justify-content: space-between;
+  padding-block: 2.75rem;
+}
+.cc-footer__brand {
+  flex: 1 1 300px;
+  min-width: 0;
+}
+.cc-footer__tagline {
+  margin: 0.75rem 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--cc-ink-soft);
+  max-width: 36ch;
+}
+.cc-footer__col {
+  flex: 0 1 180px;
+}
+.cc-footer__col-title {
+  font-size: 1.125rem;
+  font-weight: 700;
+  margin: 0 0 0.8rem;
+}
+.cc-footer__links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cc-footer__links li {
+  margin-bottom: 0.5rem;
+}
+.cc-footer__links a {
+  color: var(--cc-ink);
+  font-size: 0.9375rem;
+}
+.cc-footer__legal {
+  background: var(--cc-ground);
+}
+.cc-footer__legal p {
+  margin: 0;
+  padding-block: 1.25rem;
+  font-size: 0.875rem;
+  color: var(--cc-ink-soft);
+}
+
+.cc-footer__col--caramel .cc-footer__col-title {
+  color: var(--cc-caramel-ink);
+}
+
+.cc-footer__col--orange .cc-footer__col-title {
+  color: var(--cc-orange-ink);
+}
+
+.cc-footer__col--earth .cc-footer__col-title {
+  color: var(--cc-earth-ink);
+}
+
+.cc-footer__col--mint .cc-footer__col-title {
+  color: var(--cc-mint-ink);
+}
+
+.cc-version {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: 0.5rem;
+}
+.cc-version__number {
+  font-family: var(--wp--preset--font-family--mono);
+  font-size: 0.8125rem;
+}
+.cc-version {
+  /* Only non-production environments carry a label, so it must stand out. */
+}
+.cc-version__env {
+  font-family: var(--wp--preset--font-family--mono);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  background: var(--cc-earth);
+  color: #1E2731;
+  border-radius: var(--cc-pill);
+  padding: 0.1rem 0.5rem;
+}

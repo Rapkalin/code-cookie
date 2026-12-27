@@ -1,0 +1,80 @@
+@use '../flavours';
+
+/* The homepage closes on the full-bleed batch band, which must touch the footer.
+   A sibling selector cannot express it: the band sits inside <main> and the
+   footer after it, so they are not siblings. */
+.home .cc-footer { margin-top: 0; }
+
+.cc-footer {
+  background: var(--cc-plate);
+  margin-top: 4rem;
+
+  &__inner {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2.5rem;
+    justify-content: space-between;
+    padding-block: 2.75rem;
+  }
+
+  &__brand { flex: 1 1 300px; min-width: 0; }
+
+  &__tagline {
+    margin: 0.75rem 0 0;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: var(--cc-ink-soft);
+    max-width: 36ch;
+  }
+
+  &__col { flex: 0 1 180px; }
+
+  &__col-title {
+    font-size: 1.125rem;
+    font-weight: 700;
+    margin: 0 0 0.8rem;
+  }
+
+  &__links {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li { margin-bottom: 0.5rem; }
+    a { color: var(--cc-ink); font-size: 0.9375rem; }
+  }
+
+  &__legal {
+    background: var(--cc-ground);
+
+    p { margin: 0; padding-block: 1.25rem; font-size: 0.875rem; color: var(--cc-ink-soft); }
+  }
+}
+
+@each $flavour in flavours.$names {
+  .cc-footer__col--#{$flavour} .cc-footer__col-title { color: var(--cc-#{$flavour}-ink); }
+}
+
+.cc-version {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: 0.5rem;
+
+  &__number {
+    font-family: var(--wp--preset--font-family--mono);
+    font-size: 0.8125rem;
+  }
+
+  /* Only non-production environments carry a label, so it must stand out. */
+  &__env {
+    font-family: var(--wp--preset--font-family--mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    background: var(--cc-earth);
+    color: #1E2731;
+    border-radius: var(--cc-pill);
+    padding: 0.1rem 0.5rem;
+  }
+}

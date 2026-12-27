@@ -1,0 +1,45 @@
+/* Article prose.
+   Links get their underline back here, and only here: the caramel contrasts
+   with the surrounding text at 1.68 in dark and 2.56 in light — far under the
+   3:1 that WCAG 1.4.1 demands when colour is the only cue. Navigation, cards
+   and buttons are standalone shapes, so they stay underline-free. */
+.cc-prose h1,
+.entry-content { overflow-wrap: anywhere; }
+
+.cc-prose > header { margin-bottom: 1.5rem; }
+
+.entry-content {
+  a {
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+    text-decoration-thickness: 1px;
+  }
+
+  a:hover,
+  a:focus-visible { text-decoration-thickness: 2px; }
+
+  .cc-button { text-decoration: none; }
+}
+
+/* Colours saved inside the posts, legible on one scheme only. The inline style
+   can only be beaten with !important. */
+.entry-content mark.has-inline-color { color: var(--cc-mint-ink) !important; }
+
+/* These surfaces keep their colour in both schemes, so their text does too. */
+.entry-content .mode-see-also,
+.entry-content [style*="#2e3844" i] {
+  --cc-ink: #F2F5F7;
+  --cc-accent-ink: #FBB04D;
+  --cc-mint-ink: #6FBF9B;
+  color: var(--cc-ink);
+}
+
+.entry-content .info-bulle-component-front:not(.mode-see-also) {
+  --cc-ink: #1E2731;
+  --cc-accent-ink: #8A5A12;
+  --cc-mint-ink: #1F6B4E;
+}
+
+.entry-content .disable-read-also-span-back { color: #FBB04D; }
+
+.cc-prose__meta a { text-decoration: underline; text-underline-offset: 0.18em; }

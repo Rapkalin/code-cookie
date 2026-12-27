@@ -6,6 +6,10 @@
  * @package info-bulle-block
  */
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 add_action( 'init', 'info_bulle_block_block_init' );
 
 /**
@@ -74,20 +78,22 @@ function info_bulle_block_block_init() : void
 function info_bulle_render(array $attributes, string $content) : string
 {
     if(isset($content) && !empty($content))  {
+        $bulleMode = esc_attr($attributes['bulleMode']);
+        $backgroundColor = sanitize_hex_color($attributes['backgroundColor']) ?: '#E6F4FA';
         $span = '';
         $span_see_also = '';
         if ($attributes['bulleMode'] !== "see-also") {
-            $span = "<span class=\"icon-{$attributes['bulleMode']}\" ></span>";
+            $span = "<span class=\"icon-{$bulleMode}\" ></span>";
         } else {
-            $span_see_also = "<span class=\"icon-{$attributes['bulleMode']} disable-read-also-span-back\" >Lire aussi : </span>";
+            $span_see_also = "<span class=\"icon-{$bulleMode} disable-read-also-span-back\" >Lire aussi : </span>";
         }
 
         return <<<HTML
-        <div class="margin-{$attributes['bulleMode']}">
+        <div class="margin-{$bulleMode}">
             {$span}
             <div 
-                class="info-bulle-component-front info-bulle-component mode-{$attributes['bulleMode']}"
-                style="background-color: {$attributes['backgroundColor']};"
+                class="info-bulle-component-front info-bulle-component mode-{$bulleMode}"
+                style="background-color: {$backgroundColor};"
             >$span_see_also $content</div>
         </div>
         HTML;

@@ -1,0 +1,85 @@
+@use '../flavours';
+
+.cc-card {
+  background: var(--cc-plate);
+  border-radius: var(--cc-radius);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+
+  &__cover {
+    display: block;
+
+    img { width: 100%; aspect-ratio: 2 / 1; object-fit: cover; }
+  }
+
+  &__body {
+    padding: 1.25rem 1.375rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+    flex: 1 1 auto;
+  }
+
+  &__title {
+    font-size: 1.4375rem;
+    line-height: 1.2;
+
+    a { color: var(--cc-ink); }
+  }
+
+  &__excerpt { margin: 0; font-size: 0.9375rem; line-height: 1.55; color: var(--cc-ink-soft); }
+}
+
+/* Drawn cover, shown when a post has no usable featured image. Same ratio as a
+   real thumbnail so a mixed row never jumps. */
+.cc-cover {
+  display: block;
+
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2 / 1;
+  }
+
+  &__chip { fill: var(--cc-ground); }
+  &__crumb { opacity: 0.55; }
+}
+
+/* One rule per flavour, generated from the same four names the PHP enum emits. */
+@each $flavour in flavours.$names {
+  .cc-card__cover--#{$flavour} {
+    background: var(--cc-#{$flavour}-tint);
+
+    .cc-cover__cookie,
+    .cc-cover__crumb { fill: var(--cc-#{$flavour}); }
+
+    /* The bite is punched with the bed behind it, so it reads as a bite. */
+    .cc-cover__bite { fill: var(--cc-#{$flavour}-tint); }
+  }
+
+  .cc-badge--#{$flavour} { background: var(--cc-#{$flavour}); }
+}
+
+.cc-badge {
+  align-self: flex-start;
+  display: inline-block;
+  background: var(--cc-caramel);
+  color: #1E2731;
+  border-radius: var(--cc-pill);
+  padding: 0.25rem 0.75rem;
+  font-family: var(--wp--preset--font-family--display);
+  font-size: 0.875rem;
+  font-weight: 700;
+
+}
+
+.cc-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+
+  @media (max-width: 900px) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 600px) { grid-template-columns: minmax(0, 1fr); }
+}

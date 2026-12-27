@@ -1,33 +1,135 @@
-#AuthType Basic
-#AuthName "Zone protégée"
-#AuthUserFile /kunden/homepages/27/d471972429/htdocs/preprod-code/shared/.htpasswd
-#Require valid-user
+# BEGIN Code Cookie Security
+# ! --- Bloc maintenu à la main. Ne PAS le déplacer sous le marqueur généré
+#       par WordPress : il est réécrit automatiquement.
+#       Documentation : readme/deploiement.md
+# -----------------------------------------------------------------------------
+# Prérequis : AllowOverride All sur le vhost, et les modules mod_headers,
+# mod_deflate et mod_expires activés. Chaque bloc est encapsulé dans un
+# <IfModule> : si un module manque, Apache démarre quand même.
+# -----------------------------------------------------------------------------
 
-# Autoriser la réécriture
-#RewriteEngine On
-
-#<files *.html>
-#    Header set X-Robots-Tag "index,follow"
-#</files>
-
+# http → https, en une redirection permanente. Limité aux domaines du site : le
+# local (http://localhost) n'est pas touché.
+# Tant qu'une protection par mot de passe est active, Apache la demande AVANT
+# cette redirection.
 <IfModule mod_rewrite.c>
-    RewriteEngine On
-    RewriteCond %{HTTPS} off
-    RewriteCond %{HTTP_HOST} ^[^\.]+\.code-to\.me [NC]
-    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+  RewriteEngine On
+  RewriteCond %{HTTP_HOST} (^|\.)codecookie\.(rapkalin\.)?fr$ [NC]
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
 </IfModule>
+
+# Pas de listage de répertoire. `Options -Indexes` serait plus net, mais exige
+# `AllowOverride Options` — refusé par beaucoup de mutualisés, et un refus fait
+# tomber TOUT le site en 500 ("Options not allowed here"). IndexIgnore relève de
+# la classe Indexes, bien plus souvent accordée.
+# À remplacer par `Options -Indexes` si l'hébergeur autorise la classe Options.
+<IfModule mod_autoindex.c>
+  IndexIgnore *
+</IfModule>
+
+# Fichiers sensibles jamais servis, même si PHP cesse de s'exécuter.
+<FilesMatch "(^\.|^wp-config\.php$|^composer\.(json|lock)$|^package(-lock)?\.json$|^webpack\.config\.js$|\.(env|log|ini|sh|sql|bak|md|lock|scss)$)">
+  Require all denied
+</FilesMatch>
+
+# Dépendances installées sous /app (thèmes, plugins). Passe par mod_rewrite :
+# <Directory>/<DirectoryMatch> sont interdits en contexte .htaccess. Non ancré
+# globalement, sinon on bloquerait aussi wordpress-core/wp-includes/js/dist/vendor/
+# et l'éditeur cesserait de fonctionner.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^app/.+/(vendor|node_modules)/ - [F,L]
+  # Celles de Composer, à la racine web : installed.json listait toutes les
+  # versions. PHP les charge par le disque, jamais en HTTP.
+  RewriteRule ^vendor/ - [F,L]
+  # Fichiers qui ne disent que des numéros de version ou la structure des champs.
+  RewriteRule ^app/(plugins|mu-plugins)/[^/]+/(readme|changelog)\.(txt|md)$ - [F,L,NC]
+  RewriteRule ^app/themes/[^/]+/acf-json/ - [F,L]
+  RewriteRule ^wordpress-core/(readme\.html|license\.txt|wp-admin/install\.php)$ - [F,L]
+  # Drop-ins et réglage du cache : chargés par WordPress, jamais appelés en HTTP.
+  RewriteRule ^app/(advanced-cache|wp-cache-config)\.php$ - [F,L]
+  # Aucun PHP exécuté depuis les médias : WordPress filtre les envois, c'est la
+  # défense de dernier rang.
+  RewriteRule ^app/uploads/.*\.(php|phtml|phar)$ - [F,L,NC]
+</IfModule>
+
+# XML-RPC : point d'entrée classique du bruteforce et de l'amplification
+# pingback. Également désactivé côté PHP (thème, inc/security.php).
+<Files "xmlrpc.php">
+  Require all denied
+</Files>
+
+# -----------------------------------------------------------------------------
+# En-têtes de sécurité. `always` couvre aussi les réponses d'erreur (404, 500).
+# -----------------------------------------------------------------------------
+<IfModule mod_headers.c>
+  Header always unset X-Powered-By
+  Header unset X-Powered-By
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "geolocation=(), camera=(), microphone=(), payment=()"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Cross-Origin-Opener-Policy "same-origin"
+
+  # HTTPS imposé au navigateur pendant un an. Sans includeSubDomains : un futur sous-domaine sans certificat
+  # deviendrait inaccessible. Ignoré sur http (site local).
+  Header always set Strict-Transport-Security "max-age=31536000"
+
+  # ---------------------------------------------------------------------------
+  # CSP en Report-Only, FRONT UNIQUEMENT.
+  # script-src : les empreintes sont celles des scripts inline du site, dans
+  # l'ordre le préchargement du cœur (peut changer avec WordPress), la bascule
+  # clair/sombre (thème, inc/scheme.php) et l'horodatage d'Akismet.
+  # img-src : avatars Gravatar des commentaires.
+  # L'admin et le login vivent sous /wordpress-core/ et reposent sur du script
+  # inline / eval (Gutenberg) : la CSP y est retirée.
+  # Passage en enforce : parcourir chaque template console ouverte, corriger les
+  # violations, puis retirer le suffixe -Report-Only.
+  # ---------------------------------------------------------------------------
+  # La condition `expr=` de mod_headers restreint l'en-tête au front. Un bloc
+  # <If> ferait la même chose mais exige `AllowOverride All` : refusé, il ferait
+  # tomber tout le site en 500. `expr=` relève de FileInfo, comme Header.
+  Header always set Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'sha256-bGhVimEl854lDUG0pBeyWyhMdTx+q4IpFkvMxPWQ4uc=' 'sha256-+Ubg/MfxbbrIvr4h5c5AmRn46pPSHobgtSwltlClOio=' 'sha256-tTDHel5JBjUAqCdz5EC4kcwGebIOmBZYVD8QCRiUt6I='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://secure.gravatar.com; font-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'" "expr=%{REQUEST_URI} !~ m#^/wordpress-core/#"
+</IfModule>
+
+# -----------------------------------------------------------------------------
+# Compression des réponses textuelles.
+# -----------------------------------------------------------------------------
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/plain text/html text/css text/xml text/javascript application/json application/javascript application/xml application/rss+xml application/atom+xml image/svg+xml
+</IfModule>
+
+# -----------------------------------------------------------------------------
+# Cache navigateur des assets statiques. Les noms sont stables : c'est `?ver=`,
+# la version de composer.json, qui invalide à chaque livraison.
+# `merge`, pas `set` : `set` remplaçait le `max-age` posé par mod_expires, et
+# les navigateurs recevaient « public » sans durée.
+# -----------------------------------------------------------------------------
+<IfModule mod_expires.c>
+  <FilesMatch "\.(css|js|jpg|jpeg|gif|png|webp|avif|svg|ico|woff|woff2|ttf|eot|otf|mp4|webm|ogg|ogv|pdf)$">
+    ExpiresActive On
+    ExpiresDefault "access plus 1 month"
+    <IfModule mod_headers.c>
+      Header merge Cache-Control "public"
+    </IfModule>
+  </FilesMatch>
+</IfModule>
+# END Code Cookie Security
 
 # BEGIN WordPress
 # Les directives (lignes) entre « BEGIN WordPress » et « END WordPress » sont générées
 # dynamiquement, et doivent être modifiées uniquement via les filtres WordPress.
 # Toute modification des directives situées entre ces marqueurs sera surchargée.
 <IfModule mod_rewrite.c>
-    RewriteEngine On
-    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
-    RewriteBase /
-    RewriteRule ^index\.php$ - [L]
-    RewriteCond %{REQUEST_FILENAME} !-f
-    RewriteCond %{REQUEST_FILENAME} !-d
-    RewriteRule . /index.php [L]
+RewriteEngine On
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+RewriteBase /
+RewriteRule ^index\.php$ - [L]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule . /index.php [L]
 </IfModule>
+
 # END WordPress

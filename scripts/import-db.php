@@ -12,7 +12,10 @@ if (PHP_SAPI !== 'cli') {
 $start = microtime(true);
 
 // Load .env data
-$dotenv = Dotenv::createUnsafeImmutable(__DIR__.'/../website', '.env');
+// The .env lives in the docroot on the server (a symlink to shared/.env) and at
+// the repository root in local development.
+$envDir = file_exists(__DIR__ . '/../website/.env') ? __DIR__ . '/../website' : __DIR__ . '/..';
+$dotenv = Dotenv::createUnsafeImmutable($envDir, '.env');
 $dotenv->safeLoad();
 
 $filename = 'export-' . date('Ymd_his') . '.sql';
@@ -60,9 +63,7 @@ if (file_exists('exports/' . $filename)) {
         $stmt = $pdo->query('SELECT * FROM wp_options WHERE option_name="active_plugins"');
         $result = $stmt->fetch(PDO::FETCH_ASSOC);
         $active_plugins = unserialize($result["option_value"]);
-        unset($active_plugins[array_search("jetpack/jetpack.php", $active_plugins)]);
-        unset($active_plugins[array_search("w3-total-cache/w3-total-cache.php", $active_plugins)]);
-        $active_plugins = array_values($active_plugins);
+        $active_plugins = array_values(array_diff($active_plugins, ["jetpack/jetpack.php", "w3-total-cache/w3-total-cache.php"]));
         $serialized_array = serialize($active_plugins);
 
         $stmt = $pdo->prepare('UPDATE wp_options SET option_value = replace(option_value, ?, ?) WHERE option_name = "active_plugins";');
