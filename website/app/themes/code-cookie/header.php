@@ -30,4 +30,4 @@
     </div>
 </header>
 
-<main id="cc-main">
+<main id="cc-main" tabindex="-1">

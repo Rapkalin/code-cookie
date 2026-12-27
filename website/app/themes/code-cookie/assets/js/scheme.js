@@ -20,4 +20,17 @@
         }
         apply(current() === 'dark' ? 'light' : 'dark');
     });
+
+    document.querySelectorAll('.cc-header__nav .menu-item-has-children').forEach(function (item) {
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                item.classList.add('is-dismissed');
+            }
+        });
+        ['mouseleave', 'focusout'].forEach(function (name) {
+            item.addEventListener(name, function () {
+                item.classList.remove('is-dismissed');
+            });
+        });
+    });
 })();

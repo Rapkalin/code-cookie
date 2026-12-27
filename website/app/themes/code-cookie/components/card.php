@@ -12,6 +12,7 @@ if (!defined('ABSPATH')) {
 
 $cardId = get_the_ID();
 $flavour = code_cookie_flavour($cardId);
+$heading = ($args['heading'] ?? 'h2') === 'h3' ? 'h3' : 'h2';
 ?>
 <article <?php post_class('cc-card'); ?>>
     <a class="cc-card__cover <?php echo esc_attr($flavour->modifier('cc-card__cover')); ?>"
@@ -28,9 +29,9 @@ $flavour = code_cookie_flavour($cardId);
             <?php echo esc_html(code_cookie_meta_line($cardId)); ?>
         </span>
 
-        <h3 class="cc-card__title">
+        <<?php echo esc_html($heading); ?> class="cc-card__title">
             <a href="<?php the_permalink(); ?>"><?php the_title(); ?></a>
-        </h3>
+        </<?php echo esc_html($heading); ?>>
 
         <p class="cc-card__excerpt"><?php echo esc_html(get_the_excerpt()); ?></p>
     </div>
