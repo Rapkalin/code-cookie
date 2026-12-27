@@ -29,19 +29,19 @@ while (have_posts()) :
                 </span>
             </p>
             <h1><?php the_title(); ?></h1>
-            <p class="cc-card__excerpt">
+            <p class="cc-card__excerpt cc-prose__meta">
                 <?php
                 printf(
                     /* translators: %1$s: author name, %2$s: publication date. */
                     esc_html__('Par %1$s · %2$s', 'code-cookie'),
-                    esc_html(get_the_author()),
+                    '<a href="' . esc_url(get_author_posts_url((int) get_the_author_meta('ID'))) . '" rel="author">' . esc_html(get_the_author()) . '</a>',
                     esc_html(get_the_date())
                 );
                 ?>
             </p>
         </header>
 
-        <?php if (has_post_thumbnail()) : ?>
+        <?php if (code_cookie_has_usable_thumbnail(get_the_ID())) : ?>
             <?php the_post_thumbnail('large'); ?>
         <?php endif; ?>
 
@@ -50,7 +50,7 @@ while (have_posts()) :
         </div>
 
         <footer>
-            <?php the_tags('<p class="cc-card__excerpt">' . esc_html__('Pépites :', 'code-cookie') . ' ', ', ', '</p>'); ?>
+            <?php the_tags('<p class="cc-card__excerpt cc-prose__meta">' . esc_html__('Pépites :', 'code-cookie') . ' ', ', ', '</p>'); ?>
         </footer>
     </article>
 

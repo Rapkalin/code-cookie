@@ -54,7 +54,7 @@ $fresh = new WP_Query([
             <?php
             while ($fresh->have_posts()) {
                 $fresh->the_post();
-                get_template_part('components/card');
+                get_template_part('components/card', null, ['heading' => 'h3']);
             }
             wp_reset_postdata();
             ?>
@@ -98,6 +98,4 @@ $sessions = new WP_Query([
 <?php endif; ?>
 
 <?php
-get_template_part('components/newsletter');
-
 get_footer();

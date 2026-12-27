@@ -65,6 +65,8 @@
 # En-têtes de sécurité. `always` couvre aussi les réponses d'erreur (404, 500).
 # -----------------------------------------------------------------------------
 <IfModule mod_headers.c>
+  Header always unset X-Powered-By
+  Header unset X-Powered-By
   Header always set X-Content-Type-Options "nosniff"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set Permissions-Policy "geolocation=(), camera=(), microphone=(), payment=(), browsing-topics=()"

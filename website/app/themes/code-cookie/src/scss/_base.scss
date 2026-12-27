@@ -2,6 +2,13 @@
 
 html { scroll-behavior: smooth; }
 
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+
+#cc-main { padding-bottom: 4rem; }
+#cc-main:focus { outline: none; }
+
 body {
   margin: 0;
   background: var(--cc-ground);
@@ -26,7 +33,7 @@ img { max-width: 100%; height: auto; display: block; }
 
 code, pre { font-family: var(--wp--preset--font-family--mono); }
 
-:focus-visible { outline: 3px solid var(--cc-caramel); outline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--cc-accent-ink); outline-offset: 3px; }
 
 .cc-shell { max-width: 1140px; margin: 0 auto; padding-inline: 2rem; }
 .cc-prose { max-width: 760px; margin-inline: auto; }

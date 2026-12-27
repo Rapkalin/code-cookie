@@ -25,5 +25,11 @@ function code_cookie_drop_code_lang(string $content): string
         $processor->remove_attribute('lang');
     }
 
-    return $processor->get_updated_html();
+    // A wide block scrolls sideways: without focus, a keyboard cannot reach the end.
+    $wrapper = new WP_HTML_Tag_Processor($processor->get_updated_html());
+    if ($wrapper->next_tag('pre')) {
+        $wrapper->set_attribute('tabindex', '0');
+    }
+
+    return $wrapper->get_updated_html();
 }

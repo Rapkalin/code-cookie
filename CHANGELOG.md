@@ -20,7 +20,15 @@ tag Git de la mise en production. `bin/release.sh` tient les trois en phase.
 - **CI et déploiement refaits** (`ci.yml`, `codeql.yml`, `deploy*.yml`) sur le
   modèle d'Optelya ; `readme/deploiement.md` et `readme/cache.md`.
 
+- **Référencement sans extension** (`inc/seo.php`) : meta description, lien
+  canonique, balises de partage, données structurées (article, auteur, fil
+  d'Ariane). L'extrait d'une page est sa description. Voir `readme/seo.md`.
+- Textes alternatifs de 17 images et slogan du site (en base).
+
 ### Removed
+- **Bandeau « Reçois la fournée »** de l'accueil : le formulaire n'envoyait
+  l'adresse nulle part. `components/newsletter.php` reste, à rebrancher avec un
+  vrai service.
 - **W3 Total Cache**, remplacé par WP Super Cache (`PAGE_CACHE` dans le `.env`,
   à la place de `WP_CACHE`), et le greffon `code-cookie-local-mail.php`, repris
   par `rapkalin-mail`.
@@ -69,6 +77,17 @@ tag Git de la mise en production. `bin/release.sh` tient les trois en phase.
   l'iframe déposait des traceurs avant tout clic.
 
 ### Fixed
+- **Accessibilité** : contrastes des couleurs enregistrées dans les articles,
+  ordre des titres dans les listes, indicateur de focus en mode clair, liens
+  soulignés, blocs de code atteignables au clavier, sous-menus fermés par Échap,
+  animations réduites sur demande, formulaire de commentaire qui débordait sur
+  téléphone.
+- **Images des articles** : servies en WebP avec dimensions et `srcset`, au lieu
+  du JPEG d'origine.
+- **Liste publique des comptes** (`/wp-json/wp/v2/users`) et en-tête
+  `X-Powered-By` fermés.
+- Fil d'Ariane des pages auteur, qui affichait le titre d'un article ; titres de
+  page identiques entre catégories et étiquettes homonymes.
 - **Tweets collés dans un article** : le script de Twitter, qui dépose des traceurs
   avant tout clic, n'est plus émis. La citation et son lien restent.
 - `scripts/import-db.php` et `scripts/import-prod-db-for-preprod.php`

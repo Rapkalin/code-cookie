@@ -67,6 +67,19 @@ html {
   scroll-behavior: smooth;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+#cc-main {
+  padding-bottom: 4rem;
+}
+
+#cc-main:focus {
+  outline: none;
+}
+
 body {
   margin: 0;
   background: var(--cc-ground);
@@ -104,7 +117,7 @@ code, pre {
 }
 
 :focus-visible {
-  outline: 3px solid var(--cc-caramel);
+  outline: 3px solid var(--cc-accent-ink);
   outline-offset: 3px;
 }
 
@@ -216,6 +229,12 @@ code, pre {
 }
 .cc-header__nav li:hover > .sub-menu, .cc-header__nav li:focus-within > .sub-menu {
   display: block;
+}
+.cc-header {
+  /* Escape closes it without moving the pointer or the focus. */
+}
+.cc-header__nav li.is-dismissed > .sub-menu {
+  display: none;
 }
 .cc-header__nav .sub-menu a {
   display: block;
@@ -953,6 +972,36 @@ code, pre {
   text-decoration: none;
 }
 
+/* Colours saved inside the posts, legible on one scheme only. The inline style
+   can only be beaten with !important. */
+.entry-content mark.has-inline-color {
+  color: var(--cc-mint-ink) !important;
+}
+
+/* These surfaces keep their colour in both schemes, so their text does too. */
+.entry-content .mode-see-also,
+.entry-content [style*="#2e3844" i] {
+  --cc-ink: #F2F5F7;
+  --cc-accent-ink: #FBB04D;
+  --cc-mint-ink: #6FBF9B;
+  color: var(--cc-ink);
+}
+
+.entry-content .info-bulle-component-front:not(.mode-see-also) {
+  --cc-ink: #1E2731;
+  --cc-accent-ink: #8A5A12;
+  --cc-mint-ink: #1F6B4E;
+}
+
+.entry-content .disable-read-also-span-back {
+  color: #FBB04D;
+}
+
+.cc-prose__meta a {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
 /* Token colours (a11y-dark) are only legible on this dark ground — every one
    clears 7:1 against #2b2b2b. Keep the block dark in the light scheme too. */
 pre.wp-block-code {
@@ -993,6 +1042,27 @@ pre.wp-block-code code {
 }
 .token.italic {
   font-style: italic;
+}
+
+.cc-comments input:not([type=checkbox], [type=submit], [type=hidden]),
+.cc-comments textarea {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  padding: 0.6rem 1rem;
+  background: var(--cc-ground);
+  border: 2px solid var(--cc-rule-strong);
+  border-radius: var(--cc-radius-sm);
+  color: var(--cc-ink);
+  font: inherit;
+}
+.cc-comments a {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.cc-comments .submit {
+  border: 0;
+  cursor: pointer;
 }
 
 /* "Les miettes" — the breadcrumb. */

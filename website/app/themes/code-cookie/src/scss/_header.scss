@@ -73,6 +73,9 @@
   &__nav li:hover > .sub-menu,
   &__nav li:focus-within > .sub-menu { display: block; }
 
+  /* Escape closes it without moving the pointer or the focus. */
+  &__nav li.is-dismissed > .sub-menu { display: none; }
+
   &__nav .sub-menu a {
     display: block;
     width: 100%;

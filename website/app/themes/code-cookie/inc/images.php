@@ -11,6 +11,7 @@ if (!defined('ABSPATH')) {
 }
 
 add_filter('image_editor_output_format', 'code_cookie_webp_sub_sizes');
+add_filter('render_block_core/image', 'code_cookie_content_image_source', 10, 2);
 
 /**
  * Resized copies of uploaded JPEGs are written as WebP.
@@ -43,4 +44,37 @@ function code_cookie_has_usable_thumbnail(int $postId): bool
     $file = get_attached_file($thumbnailId);
 
     return is_string($file) && $file !== '' && file_exists($file);
+}
+
+/**
+ * Saved image blocks point at the original JPEG sub-size, which the media
+ * metadata no longer knows: no dimensions, no srcset, and the heavy file. The
+ * current source gives core what it needs to add all three.
+ *
+ * @param array<string, mixed> $block
+ */
+function code_cookie_content_image_source(string $content, array $block): string
+{
+    $imageId = (int) ($block['attrs']['id'] ?? 0);
+    $size = (string) ($block['attrs']['sizeSlug'] ?? 'full');
+    $source = $imageId !== 0 ? wp_get_attachment_image_src($imageId, $size) : false;
+
+    if (!is_array($source)) {
+        return $content;
+    }
+
+    $uploads = wp_get_upload_dir();
+    $file = str_replace($uploads['baseurl'], $uploads['basedir'], $source[0]);
+    if (!file_exists($file)) {
+        return $content;
+    }
+
+    $processor = new WP_HTML_Tag_Processor($content);
+    if ($processor->next_tag('img') && $processor->get_attribute('width') === null) {
+        $processor->set_attribute('src', $source[0]);
+        $processor->set_attribute('width', (string) $source[1]);
+        $processor->set_attribute('height', (string) $source[2]);
+    }
+
+    return $processor->get_updated_html();
 }

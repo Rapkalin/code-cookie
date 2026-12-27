@@ -48,7 +48,7 @@ get_header();
             );
             ?>
         </p>
-        <?php get_search_form(); ?>
+        <?php get_search_form(['aria_label' => __('Nouvelle recherche', 'code-cookie')]); ?>
     <?php endif; ?>
 </div>
 
