@@ -21,9 +21,30 @@
         apply(current() === 'dark' ? 'light' : 'dark');
     });
 
+    var menuToggle = document.querySelector('.cc-menu-toggle');
+    var menu = document.getElementById('cc-nav');
+
+    function setMenu(isOpen) {
+        menu.classList.toggle('is-open', isOpen);
+        menuToggle.setAttribute('aria-expanded', String(isOpen));
+    }
+
+    if (menuToggle && menu) {
+        menuToggle.addEventListener('click', function () {
+            setMenu(menuToggle.getAttribute('aria-expanded') !== 'true');
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && menu.classList.contains('is-open')) {
+                setMenu(false);
+                menuToggle.focus();
+            }
+        });
+    }
+
     document.querySelectorAll('.cc-header__nav .menu-item-has-children').forEach(function (item) {
         document.addEventListener('keydown', function (event) {
-            if (event.key === 'Escape') {
+            if (event.key === 'Escape' && (item.matches(':hover') || item.contains(document.activeElement))) {
                 item.classList.add('is-dismissed');
             }
         });

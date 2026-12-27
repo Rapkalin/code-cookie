@@ -69,6 +69,15 @@
     box-shadow: 0 12px 28px rgb(0 0 0 / 35%);
   }
 
+  /* Bridges the gap under the button: without it the pointer leaves the item on
+     its way down and the submenu closes. */
+  &__nav .sub-menu::before {
+    content: "";
+    position: absolute;
+    inset: -0.5rem 0 auto;
+    height: 0.5rem;
+  }
+
   /* Opens on hover for a pointer, on focus for a keyboard. */
   &__nav li:hover > .sub-menu,
   &__nav li:focus-within > .sub-menu { display: block; }
@@ -100,7 +109,42 @@
     box-shadow: none;
   }
 
-  .cc-header__nav .menu-item-has-children > a::after { display: none; }
+  .cc-header__nav .menu-item-has-children > a::after,
+  .cc-header__nav .sub-menu::before { display: none; }
+}
+
+.cc-menu-toggle {
+  display: none;
+  background: var(--cc-chip);
+  border: 0;
+  border-radius: var(--cc-pill);
+  color: var(--cc-ink);
+  cursor: pointer;
+  font-family: var(--wp--preset--font-family--display);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.3;
+  padding: 0.7rem 1.25rem;
+
+  &[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--cc-rule-strong); }
+}
+
+/* Without JavaScript the menu stays unfolded: nothing could open it. */
+@media (max-width: 860px) and (scripting: enabled) {
+  .cc-menu-toggle { display: block; }
+
+  .cc-header__nav {
+    display: none;
+    flex-basis: 100%;
+
+    &.is-open { display: flex; }
+
+    > ul {
+      flex-direction: column;
+      align-items: flex-start;
+      width: 100%;
+    }
+  }
 }
 
 .cc-search input {
@@ -113,6 +157,8 @@
   padding: 0.6rem 1.125rem;
   width: 10rem;
 }
+
+.cc-search input::placeholder { color: var(--cc-ink-soft); opacity: 1; }
 
 .cc-scheme-toggle {
   background: var(--cc-chip);

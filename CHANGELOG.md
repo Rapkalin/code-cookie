@@ -88,6 +88,11 @@ tag Git de la mise en production. `bin/release.sh` tient les trois en phase.
   `X-Powered-By` fermés.
 - Fil d'Ariane des pages auteur, qui affichait le titre d'un article ; titres de
   page identiques entre catégories et étiquettes homonymes.
+- **Menus** : le sous-menu se fermait avant d'être atteint à la souris ; sur
+  téléphone, un bouton « Menu » remplace la liste dépliée qui occupait l'écran.
+- Couverture affichée deux fois sur 23 articles, colonne vide du pied de page,
+  filtres absents de certaines catégories, `/page/N/` de l'accueil redirigé.
+- Attributs du bloc info-bulle échappés.
 - **Tweets collés dans un article** : le script de Twitter, qui dépose des traceurs
   avant tout clic, n'est plus émis. La citation et son lien restent.
 - `scripts/import-db.php` et `scripts/import-prod-db-for-preprod.php`

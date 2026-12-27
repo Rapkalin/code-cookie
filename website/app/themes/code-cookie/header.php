@@ -15,7 +15,11 @@
     <div class="cc-shell cc-header__inner">
         <?php get_template_part('components/brand'); ?>
 
-        <nav class="cc-header__nav" aria-label="<?php echo esc_attr(MenuLocation::Primary->label()); ?>">
+        <button type="button" class="cc-menu-toggle" aria-expanded="false" aria-controls="cc-nav">
+            <?php esc_html_e('Menu', 'code-cookie'); ?>
+        </button>
+
+        <nav id="cc-nav" class="cc-header__nav" aria-label="<?php echo esc_attr(MenuLocation::Primary->label()); ?>">
             <?php
             wp_nav_menu([
                 'theme_location' => MenuLocation::Primary->value,

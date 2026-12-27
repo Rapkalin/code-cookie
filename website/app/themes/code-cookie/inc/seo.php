@@ -16,6 +16,7 @@ add_action('init', 'code_cookie_page_excerpts');
 add_action('wp_head', 'code_cookie_seo_tags', 5);
 add_action('wp_head', 'code_cookie_structured_data', 6);
 add_filter('document_title_parts', 'code_cookie_disambiguate_title');
+add_action('template_redirect', 'code_cookie_redirect_paged_home');
 
 /**
  * A page's excerpt is its meta description, so it has to be editable.
@@ -57,6 +58,10 @@ function code_cookie_meta_description(): string
     $object = get_queried_object();
 
     if ($object instanceof WP_Post) {
+        if (post_password_required($object)) {
+            return '';
+        }
+
         $text = $object->post_excerpt !== '' ? $object->post_excerpt : strip_shortcodes(excerpt_remove_blocks($object->post_content));
 
         return code_cookie_shorten($text);
@@ -88,6 +93,17 @@ function code_cookie_meta_description(): string
     }
 
     return '';
+}
+
+/**
+ * A static homepage answers 200 on /page/N/ with the same content, whatever N.
+ */
+function code_cookie_redirect_paged_home(): void
+{
+    if (is_front_page() && !is_home() && max((int) get_query_var('page'), (int) get_query_var('paged')) > 1) {
+        wp_safe_redirect(home_url('/'), 301);
+        exit;
+    }
 }
 
 /**

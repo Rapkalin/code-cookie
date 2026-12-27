@@ -30,7 +30,7 @@
 </IfModule>
 
 # Fichiers sensibles jamais servis, même si PHP cesse de s'exécuter.
-<FilesMatch "(^\.|^wp-config\.php$|^composer\.(json|lock)$|^package(-lock)?\.json$|\.(env|log|ini|sh|sql|bak)$)">
+<FilesMatch "(^\.|^wp-config\.php$|^composer\.(json|lock)$|^package(-lock)?\.json$|^webpack\.config\.js$|\.(env|log|ini|sh|sql|bak|md|lock|scss)$)">
   Require all denied
 </FilesMatch>
 
@@ -69,7 +69,7 @@
   Header unset X-Powered-By
   Header always set X-Content-Type-Options "nosniff"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
-  Header always set Permissions-Policy "geolocation=(), camera=(), microphone=(), payment=(), browsing-topics=()"
+  Header always set Permissions-Policy "geolocation=(), camera=(), microphone=(), payment=()"
   Header always set X-Frame-Options "SAMEORIGIN"
   Header always set Cross-Origin-Opener-Policy "same-origin"
 

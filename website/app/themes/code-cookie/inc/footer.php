@@ -54,7 +54,8 @@ function code_cookie_footer_columns(): array
     // Order taken from the mockup: the first column is caramel, the second mint.
     $palette = [Flavour::Caramel, Flavour::Mint, Flavour::Earth, Flavour::Orange];
     $ordered = [];
-    foreach (array_values($columns) as $index => $column) {
+    $filled = array_filter($columns, static fn (array $column): bool => $column['links'] !== []);
+    foreach (array_values($filled) as $index => $column) {
         $column['flavour'] = $palette[$index % count($palette)];
         $ordered[] = $column;
     }

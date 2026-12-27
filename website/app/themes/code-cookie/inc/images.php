@@ -78,3 +78,18 @@ function code_cookie_content_image_source(string $content, array $block): string
 
     return $processor->get_updated_html();
 }
+
+/**
+ * Most posts already carry their cover inside the text: the template would
+ * print it a second time.
+ */
+function code_cookie_shows_cover_in_content(int $postId): bool
+{
+    $thumbnailId = (int) get_post_thumbnail_id($postId);
+    if ($thumbnailId === 0) {
+        return false;
+    }
+
+    return has_block('core/post-featured-image', $postId)
+        || preg_match('/\bwp-image-' . $thumbnailId . '\b/', (string) get_post_field('post_content', $postId)) === 1;
+}

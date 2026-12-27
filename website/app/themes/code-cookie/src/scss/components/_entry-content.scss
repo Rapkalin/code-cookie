@@ -3,6 +3,11 @@
    with the surrounding text at 1.68 in dark and 2.56 in light — far under the
    3:1 that WCAG 1.4.1 demands when colour is the only cue. Navigation, cards
    and buttons are standalone shapes, so they stay underline-free. */
+.cc-prose h1,
+.entry-content { overflow-wrap: anywhere; }
+
+.cc-prose > header { margin-bottom: 1.5rem; }
+
 .entry-content {
   a {
     text-decoration: underline;
