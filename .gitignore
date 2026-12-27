@@ -25,31 +25,29 @@ wordpress-core/
 website/app/*
 !website/app/languages
 !website/app/themes/
+!website/app/mu-plugins/
+# Modules maison installés par Composer depuis leurs dépôts privés : seuls le
+# chargeur de Bedrock et nos greffons à plat sont versionnés.
+website/app/mu-plugins/rapkalin-*/
+
+# Jeton GitHub local de Composer pour les modules privés. Le dépôt est PUBLIC.
+auth.json
 !website/app/advanced-cache.php
-!website/app/object-cache.php
-website/app/themes/vilva
+!website/app/wp-cache-config.php
 
 #Plugins to ignore
 !website/app/plugins/
-website/app/plugins/advanced-accordion-block
+website/app/plugins/advanced-custom-fields-pro
 website/app/plugins/akismet
-website/app/plugins/code-syntax-block
-website/app/plugins/cookie-law-info
-website/app/plugins/dashboard-widgets-suite
-website/app/plugins/hello-dolly
-website/app/plugins/imagemagick-engine
-website/app/plugins/jetpack
-website/app/plugins/performance-lab
-website/app/plugins/w3-total-cache
-website/app/plugins/wordpress-seo
-website/app/plugins/wp-ulike
-website/app/plugins/google-site-kit
+website/app/plugins/wp-super-cache
 website/app/plugins/svg-support
-website/app/plugins/translatepress-multilingual
 
 
 # Global gitignore setup
-/composer.lock
+# composer.lock EST versionné : il fige les versions déployées, et c'est lui que
+# la CI envoie à Yojimo. L'ignorer rendrait les déploiements non reproductibles.
+.env
+.env.local
 website/.env
 .bundle/
 *.retry
@@ -64,3 +62,9 @@ exports/*
 
 # Node modules
 node_modules/
+
+# Docker : le .env racine est ignoré ci-dessus, l'exemple est versionné.
+!.env.example
+
+# Migration ponctuelle : tournée en local uniquement, la base migrée part en prod
+scripts/migrate-legacy-blocks.php

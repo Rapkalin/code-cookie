@@ -1,0 +1,40 @@
+@use '../flavours';
+
+.cc-jars {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  padding-block: 3.75rem 0;
+
+  @media (max-width: 760px) { grid-template-columns: minmax(0, 1fr); }
+}
+
+.cc-jar {
+  background: var(--cc-plate);
+  border-radius: var(--cc-radius);
+  padding: 1.875rem 2rem;
+  display: flex;
+  gap: 1.375rem;
+  align-items: flex-start;
+
+  &__icon { flex: 0 0 auto; width: 76px; }
+  &__icon svg { width: 76px; height: 76px; display: block; }
+
+  &__hole { fill: var(--cc-plate); }
+  &__body { min-width: 0; }
+
+  &__title { font-size: 1.6875rem; margin: 0 0 0.4rem; }
+
+  &__tagline { margin: 0 0 1rem; font-size: 0.96875rem; line-height: 1.6; color: var(--cc-ink-soft); }
+
+  &__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0; }
+}
+
+/* Same four names as the badges and the covers, same single source in PHP. */
+@each $flavour in flavours.$names {
+  .cc-jar--#{$flavour} {
+    .cc-jar__fill { fill: var(--cc-#{$flavour}); }
+    .cc-jar__title { color: var(--cc-#{$flavour}-ink); }
+    .cc-button { background: var(--cc-#{$flavour}); }
+  }
+}

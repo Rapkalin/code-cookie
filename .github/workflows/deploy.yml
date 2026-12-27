@@ -1,0 +1,426 @@
+# Déploiement — workflow réutilisable, appelé par deploy-preprod.yml et
+# deploy-prod.yml (qui ne portent que le déclencheur et le chemin distant).
+#
+# Modèle repris d'Optelya et de LCDS : build d'un artefact, sauvegarde de la release en
+# place, rsync, puis recréation des liens vers shared/.
+#
+# Arborescence cible sur le serveur :
+#
+#   $HOME/<remote_path>/
+#   ├── shared/          ← JAMAIS écrasé : .env, plugins payants, médias, cache
+#   │   ├── .env
+#   │   ├── plugins/     ← plugins sous licence (ACF Pro), déposés à la main
+#   │   ├── .htaccess    ← SERVI par Apache (le fichier versionné l'amorce)
+#   │   ├── .htpasswd    ← optionnel : protection par mot de passe (préprod)
+#   │   ├── uploads/
+#   │   └── cache/
+#   ├── website/         ← release (docroot du vhost)
+#   │   └── .env         ← lien vers shared/.env
+#   ├── composer.json    ← release : le pied de page y lit la version du site
+#   ├── wp-cli.yml       ← release
+#   └── old_release/     ← copie de la release précédente (rollback)
+#
+# Secrets (Settings > Secrets and variables > Actions) :
+#   OBLIGATOIRES   DEPLOY_HOST · DEPLOY_USER · DEPLOY_KEY
+#   OBLIGATOIRE    COMPOSER_AUTH (secret de DÉPÔT, pas d'environnement) : jeton
+#                  en lecture seule des modules privés rapkalin-* —
+#                  {"github-oauth":{"github.com":"<jeton>"}}
+#   OPTIONNEL      DEPLOY_FINGERPRINT (vérification de l'hôte, anti-MITM)
+# Un secret optionnel non défini vaut la chaîne vide et est simplement ignoré.
+# Détail : readme/deploiement.md
+
+name: Déploiement
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: "Nom de l'environnement (affiché dans l'UI GitHub)"
+        required: true
+        type: string
+      remote_path:
+        # RELATIF au home de l'utilisateur SSH, sans `~/` : un `~` transmis par
+        # une variable n'est PAS développé par le shell (`"$ROOT/x"` reste un
+        # chemin littéral commençant par `~`), ce qui crée un dossier nommé « ~ »
+        # au lieu de viser le home. Les scripts préfixent donc par $HOME.
+        description: "Dossier de déploiement, relatif au home SSH (ex. preprod-codecookie)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build de la release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Installer PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+        with:
+          php-version: '8.5'
+          coverage: none
+
+      # Seul secret de ce job : le jeton qui lit les modules privés rapkalin-*
+      # (contenu en lecture seule, ces dépôts seulement). La clé de déploiement
+      # reste réservée au job suivant (décision du 06/11/2026).
+      - name: Installer les dépendances PHP (sans dev)
+        env:
+          COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
+        run: composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
+
+      # composer.json part avec l'artefact : le pied de page y lit la version du
+      # site. Il vit hors du docroot, donc Apache ne le sert pas, et il ne
+      # contient aucun secret.
+      - name: Assembler la release
+        run: |
+          mkdir -p release
+          cp -a website wp-cli.yml composer.json release/
+          # Livré sous un autre nom : rsync ne doit pas écraser le lien
+          # website/.htaccess -> shared/.htaccess, sinon le serveur applique le
+          # fichier du dépôt (sans le mot de passe de la préprod) jusqu'à l'étape
+          # suivante. Le FilesMatch `^\.` refuse de servir ce fichier.
+          mv release/website/.htaccess release/website/.htaccess.dist
+          tar -czf release.tar.gz -C release .
+
+      # Deux jobs plutôt qu'un, malgré l'artefact : Composer exécute du
+      # code tiers pendant le build, sur une machine qui n'a PAS les secrets de
+      # l'environnement (clé SSH de production). Fusionnés, un paquet compromis
+      # pourrait la capturer. Un jour de conservation suffit : l'artefact ne sert
+      # qu'au job suivant. Au-delà, relancer tout le workflow, pas le seul
+      # job de déploiement.
+      - name: Publier l'artefact
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-${{ inputs.environment }}
+          path: release.tar.gz
+          retention-days: 1
+
+  deploy:
+    name: Déploiement (${{ inputs.environment }})
+    runs-on: ubuntu-latest
+    needs: build
+    environment: ${{ inputs.environment }}
+    steps:
+      - name: Récupérer l'artefact
+        uses: actions/download-artifact@v8
+        with:
+          name: release-${{ inputs.environment }}
+
+      - name: Déballer l'artefact
+        run: |
+          mkdir -p release
+          tar -xzf release.tar.gz -C release
+
+      # cp -a plutôt que mv : le site reste servi pendant la copie.
+      # DEPLOY_FINGERPRINT vide = ignoré. Pas de passphrase : en passer une avec
+      # une clé qui n'en a pas fait refuser la connexion.
+      - name: Sauvegarder la release en place
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_KEY }}
+          fingerprint: ${{ secrets.DEPLOY_FINGERPRINT }}
+          port: 22
+          script: |
+            set -e
+            ROOT="$HOME/${{ inputs.remote_path }}"
+
+            # Contrôles AVANT toute écriture. Ce dossier a servi à un ancien
+            # workflow : rsync --delete et les liens y effaceraient des fichiers.
+            REFUSED=0
+            refuse() { echo "::error::$1 Rien n'a été modifié. Voir readme/deploiement.md, « Première mise en ligne »."; REFUSED=1; }
+            for ENTRY in "$ROOT"/* "$ROOT"/.[!.]*; do
+              [ -e "$ENTRY" ] || [ -L "$ENTRY" ] || continue
+              case "$(basename "$ENTRY")" in
+                shared|website|old_release|composer.json|wp-cli.yml) ;;
+                *) refuse "Un élément inconnu du déploiement est dans ~/${{ inputs.remote_path }} et serait supprimé." ;;
+              esac
+            done
+            for LINK in uploads cache; do
+              TARGET="$ROOT/website/app/$LINK"
+              if [ -d "$TARGET" ] && [ ! -L "$TARGET" ] && [ -n "$(ls -A "$TARGET")" ]; then
+                refuse "website/app/$LINK est un vrai dossier, pas un lien vers shared/ : son contenu serait supprimé."
+              fi
+            done
+            if [ -f "$ROOT/shared/.htaccess" ] && ! grep -q 'BEGIN Code Cookie Security' "$ROOT/shared/.htaccess"; then
+              refuse "shared/.htaccess est un ancien fichier : il laisserait le .env lisible par tous."
+            fi
+            [ "$REFUSED" = 0 ] || exit 1
+
+            mkdir -p "$ROOT/shared/plugins" "$ROOT/shared/uploads" "$ROOT/shared/cache"
+            # Le témoin n'existe qu'après un déploiement entièrement vert : relancer
+            # après un échec ne remplace pas la bonne sauvegarde.
+            COMPLETE="$ROOT/shared/.release-complete"
+            if [ ! -f "$COMPLETE" ] && [ -d "$ROOT/old_release/website" ]; then
+              echo "Release en place incomplète : old_release est conservé."
+              exit 0
+            fi
+            # Copie à côté puis bascule : une copie interrompue n'entame pas la
+            # sauvegarde précédente.
+            NEXT="$ROOT/shared/.old_release.next"
+            rm -rf "$NEXT"
+            mkdir -p "$NEXT"
+            # composer.json compris : sans lui, un rollback garderait la version
+            # du déploiement annulé dans le pied de page.
+            for ITEM in website composer.json wp-cli.yml; do
+              if [ -e "$ROOT/$ITEM" ]; then cp -a "$ROOT/$ITEM" "$NEXT/"; fi
+            done
+            rm -rf "$ROOT/old_release"
+            mv "$NEXT" "$ROOT/old_release"
+            rm -f "$COMPLETE"
+
+      # --delete nettoie les fichiers supprimés du dépôt. Les exclusions
+      # protègent l'état persistant : shared/, la sauvegarde, et les chemins qui
+      # sont des liens vers shared/ (sinon rsync les remplacerait par des dossiers
+      # vides à chaque déploiement).
+      #
+      # Le plugin sous licence est exclu NOMMÉMENT : sans ça, --delete emporte
+      # son lien vers shared/plugins/ et l'accueil perd ses textes jusqu'à
+      # l'étape suivante. Un nouveau plugin payant = une exclusion de plus ici
+      # (oublié, il marche quand même : seule la fenêtre revient). Les modules
+      # maison rapkalin-* sont installés par Composer : ils partent avec la release.
+      #
+      # Le `/` initial de chaque motif est OBLIGATOIRE : il ancre l'exclusion à la
+      # racine du transfert. Sans lui, rsync exclut TOUT composant de chemin
+      # portant ce nom, à n'importe quelle profondeur — sur LCDS,
+      # `--exclude=shared` avait ainsi supprimé
+      # wp-includes/blocks/navigation-link/shared/ du cœur WordPress.
+      - name: Envoyer la release (rsync)
+        uses: burnett01/rsync-deployments@b8733f9f81fe2d9c29b756e57cd373429be7bae2 # v9
+        with:
+          switches: >-
+            -avzr --delete
+            --exclude=/shared
+            --exclude=/old_release
+            --exclude=/website/.env
+            --exclude=/website/app/uploads
+            --exclude=/website/app/cache
+            --exclude=/website/.htpasswd
+            --exclude=/website/.htaccess
+            --exclude=/website/app/debug.log
+            --exclude=/website/app/plugins/advanced-custom-fields-pro
+          path: ./release/
+          remote_path: ${{ inputs.remote_path }}
+          remote_host: ${{ secrets.DEPLOY_HOST }}
+          remote_user: ${{ secrets.DEPLOY_USER }}
+          remote_key: ${{ secrets.DEPLOY_KEY }}
+          # rsync ne sait pas exploiter DEPLOY_FINGERPRINT : sa vérification
+          # d'hôte s'appuie sur un known_hosts. À passer à "true" seulement après
+          # avoir vérifié que l'hôte est connu, sinon le déploiement échoue.
+          # strict_hostkeys_checking: "true"
+
+      # Liens vers shared/ recréés à CHAQUE déploiement, puis purge des caches.
+      - name: Relier shared/ et purger les caches
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_KEY }}
+          fingerprint: ${{ secrets.DEPLOY_FINGERPRINT }}
+          port: 22
+          script: |
+            set -e
+            ROOT="$HOME/${{ inputs.remote_path }}"
+
+            # Remplace la destination par un lien. Le rm préalable traite le cas
+            # où rsync a laissé un VRAI dossier à cet emplacement : `ln -nsf`
+            # créerait alors le lien À L'INTÉRIEUR du dossier au lieu de le
+            # remplacer. `-n` ne couvre que le cas d'un lien déjà existant.
+            link_shared() {
+              [ -L "$2" ] || rm -rf "$2"
+              ln -nsf "$1" "$2"
+            }
+
+            # .env dans le docroot, à côté de wp-config.php : c'est là que la
+            # configuration le cherche. Il n'est PAS servi par Apache — le bloc
+            # FilesMatch de website/.htaccess refuse tous les .env.
+            link_shared "$ROOT/shared/.env"    "$ROOT/website/.env"
+            link_shared "$ROOT/shared/uploads" "$ROOT/website/app/uploads"
+            link_shared "$ROOT/shared/cache"   "$ROOT/website/app/cache"
+
+            # .htaccess : c'est shared/ qui est SERVI, pour que chaque
+            # environnement puisse ajouter ses propres directives (protection par
+            # mot de passe en préprod). Le fichier versionné, livré en
+            # .htaccess.dist, sert de RÉFÉRENCE : il amorce shared/ au premier
+            # déploiement, et toute divergence ultérieure est signalée — sinon
+            # une modification des en-têtes de sécurité committée dans le dépôt
+            # n'atteindrait jamais le serveur, en silence.
+            REFERENCE="$ROOT/website/.htaccess.dist"
+            if [ ! -f "$ROOT/shared/.htaccess" ]; then
+              cp "$REFERENCE" "$ROOT/shared/.htaccess"
+              echo "shared/.htaccess initialisé depuis le fichier versionné."
+            elif ! diff -q "$REFERENCE" "$ROOT/shared/.htaccess" >/dev/null 2>&1; then
+              echo "::warning::shared/.htaccess diverge du fichier versionné. Le serveur applique shared/.htaccess : reporter les changements à la main. Les voir, en SSH : diff ~/${{ inputs.remote_path }}/shared/.htaccess ~/${{ inputs.remote_path }}/website/.htaccess.dist"
+              # Pas de diff ici : le dépôt est public, ce journal aussi.
+            fi
+            link_shared "$ROOT/shared/.htaccess" "$ROOT/website/.htaccess"
+
+            # Plugins sous licence : une boucle, pour qu'ajouter un plugin dans
+            # shared/plugins/ ne demande pas de toucher au reste du script.
+            mkdir -p "$ROOT/website/app/plugins"
+            for PLUGIN_DIR in "$ROOT"/shared/plugins/*/; do
+              [ -d "$PLUGIN_DIR" ] || continue
+              link_shared "${PLUGIN_DIR%/}" "$ROOT/website/app/plugins/$(basename "$PLUGIN_DIR")"
+              echo "Plugin partagé relié : $(basename "$PLUGIN_DIR")"
+            done
+
+            # .htpasswd : présent uniquement là où l'accès est restreint. Le lien
+            # n'est créé que si le fichier existe, sinon Apache renverrait une 500
+            # sur un AuthUserFile pointant dans le vide.
+            if [ -f "$ROOT/shared/.htpasswd" ]; then
+              ln -nsf "$ROOT/shared/.htpasswd" "$ROOT/website/.htpasswd"
+              echo "shared/.htpasswd lié : accès restreint actif."
+            else
+              rm -f "$ROOT/website/.htpasswd"
+              echo "Pas de shared/.htpasswd : accès libre sur cet environnement."
+            fi
+
+            # Activation des plugins et purge, tolérants à l'absence de
+            # WP-CLI. Plus de `set -e` à partir d'ici : la release est en place,
+            # une étape manquée ne doit pas marquer le déploiement en échec.
+            set +e
+            cd "$ROOT"
+
+            # WP-CLI charge l'autoloader de Composer, qui EXIGE PHP >= 8.5 : le
+            # `platform_check.php` produit à la construction refuse net en
+            # dessous. Or sur ce serveur, `wp` est une ENVELOPPE SHELL qui lance
+            # le phar avec PHP 8.0 par défaut, réglable par uiwpcli_PHP_FLAVOR
+            # (constaté au premier déploiement, 25/10/2026).
+            #
+            # Le choix se fait sur la SORTIE de `--version`, jamais sur le code
+            # de retour : `php8.5 <script shell>` recopie le script et sort en 0
+            # — c'est ainsi qu'aucune commande wp n'avait tourné, sans alerte.
+            # Candidats : `/usr/bin/wp` d'abord (celui qui marche à la main,
+            # `php8.5 /usr/bin/wp …`) — dans la session SSH du déploiement,
+            # `command -v wp` ne le trouvait pas (constaté
+            # sur Optelya, 21/11/2026).
+            WP_CANDIDATES="/usr/bin/wp /usr/local/bin/wp $(command -v wp 2>/dev/null || true)"
+            PHP_BIN=""
+            for CANDIDATE in php8.5 php8.5-cli php85 /usr/bin/php8.5 /usr/bin/php8.5-cli /usr/local/bin/php8.5 php; do
+              CANDIDATE_PATH=$(command -v "$CANDIDATE" 2>/dev/null) || continue
+              "$CANDIDATE_PATH" -r 'exit(PHP_VERSION_ID >= 80500 ? 0 : 1);' >/dev/null 2>&1 || continue
+              PHP_BIN="$CANDIDATE_PATH"
+              break
+            done
+
+            wp_phar() { "$PHP_BIN" "$WP_BIN" "$@"; }
+            wp_wrapper() { uiwpcli_PHP_FLAVOR="$(basename "$PHP_BIN" -cli)" "$WP_BIN" "$@"; }
+            WP=""
+            WP_BIN=""
+            if [ -n "$PHP_BIN" ]; then
+              for CANDIDATE in $WP_CANDIDATES; do
+                [ -f "$CANDIDATE" ] || continue
+                WP_BIN="$CANDIDATE"
+                for RUNNER in wp_phar wp_wrapper; do
+                  "$RUNNER" --info 2>/dev/null | grep -Eq '^PHP version:[[:space:]]+8\.([5-9]|[1-9][0-9])' || continue
+                  WP="$RUNNER"
+                  break 2
+                done
+              done
+            fi
+
+            # Sans WP-CLI, le code est en ligne mais les caches sont périmés : le
+            # déploiement finit en ROUGE pour qu'on le voie.
+            WP_FAILED=1
+            DB_FAILED=0
+            if [ ! -s "$ROOT/shared/.env" ]; then
+              echo "::error::shared/.env absent ou vide : le site ne peut pas démarrer. Le créer (readme/deploiement.md), puis relancer ce déploiement."
+            elif ! grep -Eq "^WP_HOME=['\"]?https?://" "$ROOT/shared/.env"; then
+              echo "::error::shared/.env ne définit pas WP_HOME (attendu : WP_HOME='https://…' en début de ligne) : le site ne peut pas démarrer. Le corriger (readme/deploiement.md)."
+            elif [ -z "$PHP_BIN" ]; then
+              echo "::warning::Aucun PHP >= 8.5 en ligne de commande sur le serveur (défaut : $(php -v 2>/dev/null | head -1)). Activation des plugins et purge NON exécutés."
+            elif [ -z "$WP_BIN" ]; then
+              echo "::warning::WP-CLI absent du serveur : activation des plugins et purge des caches à faire à la main."
+            elif [ -z "$WP" ]; then
+              echo "::warning::WP-CLI ne démarre pas avec $PHP_BIN, ni en direct ni par son enveloppe. Activation des plugins et purge NON exécutés."
+            elif ! "$WP" core is-installed 2>/dev/null; then
+              echo "::warning::La base est vide : importer celle du site (readme/deploiement.md), puis relancer ce déploiement."
+            else
+              echo "WP-CLI via $WP ($("$WP" --info 2>/dev/null | grep '^PHP version:'))."
+              # Une nouvelle version du cœur peut changer le schéma de la base :
+              # sans cette étape, l'admin bloque sur « Mise à jour de la base de
+              # données nécessaire ». Sans effet quand la base est à jour.
+              if ! "$WP" core update-db; then
+                echo "::error::Mise à jour de la base WordPress en échec. À la main sur le serveur : php8.5 /usr/bin/wp core update-db"
+                DB_FAILED=1
+              fi
+              for PLUGIN_DIR in "$ROOT"/shared/plugins/*/; do
+                [ -d "$PLUGIN_DIR" ] && "$WP" plugin activate "$(basename "$PLUGIN_DIR")"
+              done
+              # Cache de page : livré par Composer, allumé par PAGE_CACHE dans
+              # shared/.env — voir readme/cache.md.
+              "$WP" plugin activate wp-super-cache
+              "$WP" cache flush
+              "$WP" rewrite flush
+              # Pages et données en cache portent l'ancienne version (pied de
+              # page, styles) : tout est vidé.
+              "$WP" rapkalin-cache flush
+              WP_FAILED=0
+              # Un thème que la base désigne mais qui n'est pas livré donne une
+              # page BLANCHE en 200 : rien d'autre ne le signalerait.
+              THEME=$("$WP" eval 'echo get_option("stylesheet");' 2>/dev/null)
+              if ! "$WP" theme is-installed "$THEME"; then
+                echo "::error::La base active le thème « $THEME », absent de la release : le site affiche une page blanche. Importer la base migrée (readme/deploiement.md)."
+                DB_FAILED=1
+              fi
+            fi
+            # ⚠️ L'OPcache n'est vidé que par un rechargement de PHP-FPM. À
+            # décommenter avec la commande de l'hébergeur, sinon l'ancien code
+            # continue de tourner après le déploiement.
+            # sudo systemctl reload php8.5-fpm
+            if [ "$WP_FAILED" = 1 ]; then
+              echo "::error::Release en ligne, mais caches non purgés. À la main sur le serveur : php8.5 /usr/bin/wp rapkalin-cache flush (candidats essayés : $WP_CANDIDATES)."
+              exit 1
+            fi
+            [ "$DB_FAILED" = 1 ] || touch "$ROOT/shared/.release-complete"
+            exit "$DB_FAILED"
+
+      # Seul composer.lock est nécessaire ici (voir l'étape suivante) : on évite
+      # de cloner tout le dépôt pour un fichier.
+      # ⚠️ actions/checkout nettoie le workspace : ces deux étapes doivent rester
+      # les dernières du job, la release ayant déjà été envoyée par rsync.
+      - name: Récupérer composer.lock
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: composer.lock
+          sparse-checkout-cone-mode: false
+
+      # Veille des dépendances (Yojimo) : envoie la liste des paquets déployés.
+      # ⚠️ YOJIMO_TOKEN doit être défini au niveau de l'ENVIRONNEMENT, pas du
+      # dépôt : un secret de dépôt s'applique à preprod ET à production, qui
+      # écriraient alors dans le même site Yojimo en s'écrasant mutuellement.
+      - name: Signaler l'inventaire à Yojimo
+        # Le déploiement a réussi : une veille injoignable ne doit pas le marquer en échec.
+        continue-on-error: true
+        env:
+          YOJIMO_TOKEN: ${{ secrets.YOJIMO_TOKEN }}
+          YOJIMO_URL: ${{ vars.YOJIMO_URL || secrets.YOJIMO_URL }}
+        run: |
+          [ -n "$YOJIMO_TOKEN" ] && [ -n "$YOJIMO_URL" ] || { echo "Yojimo non configuré : envoi ignoré."; exit 0; }
+          [ -s composer.lock ] || { echo "composer.lock absent : rien à envoyer."; exit 0; }
+          while [ "${YOJIMO_URL%/}" != "$YOJIMO_URL" ]; do YOJIMO_URL="${YOJIMO_URL%/}"; done
+
+          body=$(mktemp)
+          # --http1.1 et « Expect: » vidé : sans eux, un proxy peut perdre le fichier.
+          result=$(curl -sS --http1.1 -H "Expect:" -o "$body" -w '%{http_code} %{size_upload}' \
+            -X POST "$YOJIMO_URL/api/inventory" \
+            -H "X-Yojimo-Token: $YOJIMO_TOKEN" \
+            -F "lock=@composer.lock") || result="000 0"
+          code=${result%% *}; sent=${result##* }
+
+          if [ "$code" = "200" ]; then cat "$body"; echo; exit 0; fi
+
+          # Yojimo explique lui-même chaque refus dans sa réponse.
+          echo "Envoi de l'inventaire refusé (HTTP $code) :"
+          head -c 500 "$body"; echo
+          echo "→ composer.lock : $(wc -c < composer.lock) octets ; émis par curl : $sent."
+          if [ "$code" = "000" ]; then
+            echo "→ Aucune réponse : vérifiez YOJIMO_URL et le réseau."
+          elif head -c 200 "$body" | grep -qiE '<html|<!doctype'; then
+            echo "→ Réponse HTML : le serveur web a refusé, Yojimo n'a rien vu."
+          fi
+          exit 0
