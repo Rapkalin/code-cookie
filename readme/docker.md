@@ -6,6 +6,9 @@ l'ancien `readme.md` n'a plus lieu d'être.
 
 ## Démarrage
 
+Les modules `rapkalin-*` viennent de dépôts privés : poser un `auth.json` (jeton
+GitHub en lecture seule, ignoré par Git) à la racine avant le premier démarrage.
+
 ```
 cp .env.example .env
 docker compose up -d
@@ -32,14 +35,14 @@ local et à LCDS.
 Idempotent : relancer le conteneur ne réécrit jamais une base existante.
 
 1. Génère les sels encore à `generateme` dans le `.env`.
-2. Ouvre en écriture `uploads`, `cache`, `languages`, `w3tc-config`.
+2. Ouvre en écriture `uploads`, `cache`, `languages`.
 3. Base de données, dans cet ordre :
    - WordPress déjà installé → **on ne touche à rien** ;
    - un `.sql` (ou `.sql.gz`) attend dans `exports/` → il est importé, puis les
      URLs de production sont réécrites vers `WP_HOME` ;
    - sinon → installation neuve, permaliens, activation du seul thème présent.
-4. Laisse W3 Total Cache tel que la base le déclare ; c'est `WP_CACHE` qui
-   commande le cache pleine page (inerte en local).
+4. Active WP Super Cache ; c'est `PAGE_CACHE` qui commande le cache pleine page
+   (éteint en local), voir [cache.md](cache.md).
 5. Affiche le thème actif **lu dans la base** — c'est elle qui fait foi, pas
    `composer.json`.
 
@@ -62,8 +65,8 @@ Les deux destinations sont ignorées par Git : rien de tout cela n'entre dans le
 dépôt.
 
 ⚠️ **Le dump active encore `vilva`, thème qui n'est plus livré.** Le passage à
-vilva n'était pas voulu : le site tourne sur `newsmatic-child`, rétabli depuis
-l'historique Git (commit `51f4c3f^`, dernier état versionné). `bin/init.sh`
+vilva n'était pas voulu : le site tourne sur le thème maison `code-cookie`.
+`bin/init.sh`
 rattrape donc l'écart à chaque import et se rabat sur `WP_DEFAULT_THEME`
 (`wp-config.php`), en le disant dans le journal. Cette réconciliation deviendra
 inutile le jour où la base de production sera basculée à son tour — **c'est à
@@ -147,10 +150,9 @@ Aucun mail ne sort de la machine : `sendmail_path` pointe vers `msmtp`, qui
 parle à Mailpit. C'est un **garde-fou**, pas un confort — un dump de production
 contient de vraies adresses d'abonnés.
 
-Le greffon `website/app/mu-plugins/code-cookie-local-mail.php` corrige
-l'expéditeur : hors production, WordPress fabrique `wordpress@localhost`, que
-PHPMailer refuse comme invalide, et **tout `wp_mail()` échoue** avant même
-d'atteindre le relais. Le greffon ne s'active pas en production.
+L'envoi passe par le module `rapkalin-mail`, réglé par `SMTP_*` et `MAIL_FROM`
+dans le `.env`. Sans `MAIL_FROM`, WordPress fabrique `wordpress@localhost`, que
+PHPMailer refuse : tout `wp_mail()` échoue.
 
 ## Version de PHP
 
@@ -160,10 +162,9 @@ L'image est construite en **PHP 8.5**, valeur par défaut de l'argument
 Vérifier le PHP réellement servi par l'hébergeur, qui n'est pas forcément celui
 de sa ligne de commande.
 
-- **`config.platform.php` = `8.5.12`** : Composer résout pour cette version, quel
+- **`config.platform.php` = `8.5.14`** : Composer résout pour cette version, quel
   que soit le PHP de la machine qui lance `composer update`. Pas en dessous :
-  `roave/security-advisories` refuse PHP 8.5 avant la 8.5.12 (failles connues),
-  et c'est la version constatée chez IONOS en ligne de commande. Construire
+  `roave/security-advisories` refuse PHP 8.5 avant la 8.5.14 (failles connues). Construire
   l'image avec `docker compose build --pull php` pour suivre les correctifs de
   l'image de base.
 - **OPcache est compilé dans PHP depuis 8.5** : il ne figure plus dans
@@ -181,14 +182,6 @@ de sa ligne de commande.
   absents alors que `website/vendor` existait. L'entrypoint vérifie donc
   `wordpress-core/wp-settings.php` **après** l'installation et s'arrête net avec
   un message plutôt que de lancer un WordPress vide.
-- **Désactiver W3 Total Cache SUPPRIME deux fichiers versionnés.** L'extension
-  retire ses greffons `website/app/advanced-cache.php` et `object-cache.php` en
-  se désactivant : la pile laissait alors deux suppressions dans l'arbre de
-  travail, prêtes à partir dans un commit. `bin/init.sh` ne la désactive donc
-  plus — `WP_CACHE=false` suffit à rendre le cache pleine page inerte, puisque
-  WordPress ne charge `advanced-cache.php` que si la constante vaut `true`.
 - **Un thème manquant donne un `200` avec un corps VIDE**, symptôme qui ne
-  ressemble pas à une erreur. Le parent `newsmatic` vient de Composer et n'est
-  pas versionné (voir `.gitignore`) ; l'enfant `newsmatic-child` **l'est**, car
-  il porte toute la personnalisation. `bin/init.sh` réconcilie le thème de la
+  ressemble pas à une erreur. `bin/init.sh` réconcilie le thème de la
   base avec `WP_DEFAULT_THEME` à chaque démarrage.

@@ -1,0 +1,96 @@
+# CI — syntaxe PHP, sécurité des dépendances, secrets et fichiers compilés.
+#
+# Pas encore de Pint, PHPStan ni de tests ici : ce workflow ne les annonce pas.
+#
+# Versions d'outils :
+#   PHP  → `php-version` ici et dans deploy.yml, comme le plancher de composer.json ;
+#   Node → website/app/themes/code-cookie/.nvmrc.
+
+name: CI
+
+on:
+  # Garde-fou de merge : chaque pull request est vérifiée.
+  pull_request:
+    branches: [main, develop]
+  # Garde-fou de déploiement : les workflows de déploiement appellent ce
+  # workflow et n'envoient rien tant qu'il n'est pas vert. Pas de déclencheur
+  # `push` : il ferait tourner la CI deux fois sur les branches déployées.
+  workflow_call:
+
+# Une nouvelle poussée sur une branche annule le run précédent encore en cours.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  php:
+    name: PHP (syntaxe, CVE)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Installer PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+        with:
+          php-version: '8.5'
+          coverage: none
+
+      # composer.lock est committé → install déterministe. COMPOSER_AUTH : jeton
+      # en lecture seule des modules privés rapkalin-* (secret de dépôt). Une
+      # pull request venue d'un fork ne le reçoit pas : elle échoue ici.
+      - name: Installer les dépendances
+        env:
+          COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: composer validate
+        run: composer validate --no-check-all --no-check-publish
+
+      - name: Syntaxe PHP
+        run: |
+          git ls-files -z '*.php' > php-files
+          xargs -0 -n 1 -P 4 php -l < php-files > lint.log || { grep -v '^No syntax errors' lint.log; exit 1; }
+          echo "$(grep -c '^No syntax errors' lint.log) fichiers PHP valides."
+
+      # --locked : audite composer.lock tel qu'il est committé ;
+      # --abandoned=ignore : un paquet abandonné (≠ vulnérable) ne fait pas
+      # échouer le contrôle.
+      - name: composer audit
+        run: composer audit --locked --no-interaction --abandoned=ignore
+
+  secret-scan:
+    name: Détection de secrets (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Nécessaire pour résoudre la plage de commits que gitleaks-action
+          # scanne (commits poussés ou de la PR, pas tout l'historique).
+          fetch-depth: 0
+
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # style.css et prism.js sont compilés ET versionnés, aucun build ne tourne au
+  # déploiement : ce job refuse un SCSS modifié dont la feuille n'a pas suivi.
+  build-front:
+    name: Fichiers compilés à jour
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: website/app/themes/code-cookie/.nvmrc
+
+      - name: Recompiler et comparer
+        working-directory: website/app/themes/code-cookie
+        run: |
+          npm ci
+          npm run build:css
+          npm run build:prism
+          git diff --exit-code -- style.css assets/js/prism.js
