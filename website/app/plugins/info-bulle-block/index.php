@@ -12,4 +12,8 @@ Version: 0.1.0
 Author URI: https://github.com/Rapkalin/
 */
 
+if (! defined('ABSPATH')) {
+    exit;
+}
+
 require_once 'blocks/info-bulle-block.php';

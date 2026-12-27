@@ -10,6 +10,9 @@
  * directory or one directory up.
  */
 
+// First, so that a failure below never shows the server's paths.
+ini_set('display_errors', '0');
+
 define('DIR_VENDOR', __DIR__ . '/vendor/');
 
 if (! file_exists(DIR_VENDOR . 'autoload.php')) {
@@ -145,7 +148,6 @@ define('WP_DEBUG', WP_ENV !== 'production' && code_cookie_env('WP_DEBUG', false)
 define('WP_DEBUG_DISPLAY', false);
 define('WP_DEBUG_LOG', WP_DEBUG);
 define('SCRIPT_DEBUG', false);
-ini_set('display_errors', '0');
 
 /**
  * Lets WordPress detect HTTPS behind a reverse proxy or load balancer.

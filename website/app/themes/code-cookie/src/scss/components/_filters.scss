@@ -33,3 +33,5 @@
     &[aria-current="page"] { background: var(--cc-#{$flavour}); }
   }
 }
+
+.cc-card__excerpt + .cc-filters { margin-top: 1.5rem; }

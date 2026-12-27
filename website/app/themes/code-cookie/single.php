@@ -41,7 +41,7 @@ while (have_posts()) :
             </p>
         </header>
 
-        <?php if (code_cookie_has_usable_thumbnail(get_the_ID())) : ?>
+        <?php if (code_cookie_has_usable_thumbnail(get_the_ID()) && !code_cookie_shows_cover_in_content(get_the_ID())) : ?>
             <?php the_post_thumbnail('large'); ?>
         <?php endif; ?>
 

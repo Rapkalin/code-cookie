@@ -25,8 +25,7 @@
 #   OBLIGATOIRE    COMPOSER_AUTH (secret de DÉPÔT, pas d'environnement) : jeton
 #                  en lecture seule des modules privés rapkalin-* —
 #                  {"github-oauth":{"github.com":"<jeton>"}}
-#   OPTIONNELS     DEPLOY_KEY_PASS (clé protégée par passphrase)
-#                  DEPLOY_FINGERPRINT (vérification de l'hôte, anti-MITM)
+#   OPTIONNEL      DEPLOY_FINGERPRINT (vérification de l'hôte, anti-MITM)
 # Un secret optionnel non défini vaut la chaîne vide et est simplement ignoré.
 # Détail : readme/deploiement.md
 
@@ -116,28 +115,63 @@ jobs:
           tar -xzf release.tar.gz -C release
 
       # cp -a plutôt que mv : le site reste servi pendant la copie.
-      # DEPLOY_KEY_PASS et DEPLOY_FINGERPRINT vides = ignorés — voir
-      # readme/deploiement.md.
+      # DEPLOY_FINGERPRINT vide = ignoré. Pas de passphrase : en passer une avec
+      # une clé qui n'en a pas fait refuser la connexion.
       - name: Sauvegarder la release en place
         uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         with:
           host: ${{ secrets.DEPLOY_HOST }}
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_KEY }}
-          passphrase: ${{ secrets.DEPLOY_KEY_PASS }}
           fingerprint: ${{ secrets.DEPLOY_FINGERPRINT }}
           port: 22
           script: |
             set -e
             ROOT="$HOME/${{ inputs.remote_path }}"
+
+            # Contrôles AVANT toute écriture. Ce dossier a servi à un ancien
+            # workflow : rsync --delete et les liens y effaceraient des fichiers.
+            REFUSED=0
+            refuse() { echo "::error::$1 Rien n'a été modifié. Voir readme/deploiement.md, « Première mise en ligne »."; REFUSED=1; }
+            for ENTRY in "$ROOT"/* "$ROOT"/.[!.]*; do
+              [ -e "$ENTRY" ] || [ -L "$ENTRY" ] || continue
+              case "$(basename "$ENTRY")" in
+                shared|website|old_release|composer.json|wp-cli.yml) ;;
+                *) refuse "Un élément inconnu du déploiement est dans ~/${{ inputs.remote_path }} et serait supprimé." ;;
+              esac
+            done
+            for LINK in uploads cache; do
+              TARGET="$ROOT/website/app/$LINK"
+              if [ -d "$TARGET" ] && [ ! -L "$TARGET" ] && [ -n "$(ls -A "$TARGET")" ]; then
+                refuse "website/app/$LINK est un vrai dossier, pas un lien vers shared/ : son contenu serait supprimé."
+              fi
+            done
+            if [ -f "$ROOT/shared/.htaccess" ] && ! grep -q 'BEGIN Code Cookie Security' "$ROOT/shared/.htaccess"; then
+              refuse "shared/.htaccess est un ancien fichier : il laisserait le .env lisible par tous."
+            fi
+            [ "$REFUSED" = 0 ] || exit 1
+
             mkdir -p "$ROOT/shared/plugins" "$ROOT/shared/uploads" "$ROOT/shared/cache"
-            rm -rf "$ROOT/old_release"
-            mkdir -p "$ROOT/old_release"
+            # Le témoin n'existe qu'après un déploiement entièrement vert : relancer
+            # après un échec ne remplace pas la bonne sauvegarde.
+            COMPLETE="$ROOT/shared/.release-complete"
+            if [ ! -f "$COMPLETE" ] && [ -d "$ROOT/old_release/website" ]; then
+              echo "Release en place incomplète : old_release est conservé."
+              exit 0
+            fi
+            # Copie à côté puis bascule : une copie interrompue n'entame pas la
+            # sauvegarde précédente.
+            NEXT="$ROOT/shared/.old_release.next"
+            rm -rf "$NEXT"
+            mkdir -p "$NEXT"
             # composer.json compris : sans lui, un rollback garderait la version
             # du déploiement annulé dans le pied de page.
             for ITEM in website composer.json wp-cli.yml; do
-              [ -e "$ROOT/$ITEM" ] && cp -a "$ROOT/$ITEM" "$ROOT/old_release/" || true
+              if [ -e "$ROOT/$ITEM" ]; then cp -a "$ROOT/$ITEM" "$NEXT/"; fi
             done
+            rm -rf "$ROOT/old_release"
+            mv "$NEXT" "$ROOT/old_release"
+            rm -f "$COMPLETE"
 
       # --delete nettoie les fichiers supprimés du dépôt. Les exclusions
       # protègent l'état persistant : shared/, la sauvegarde, et les chemins qui
@@ -174,7 +208,6 @@ jobs:
           remote_host: ${{ secrets.DEPLOY_HOST }}
           remote_user: ${{ secrets.DEPLOY_USER }}
           remote_key: ${{ secrets.DEPLOY_KEY }}
-          remote_key_pass: ${{ secrets.DEPLOY_KEY_PASS }}
           # rsync ne sait pas exploiter DEPLOY_FINGERPRINT : sa vérification
           # d'hôte s'appuie sur un known_hosts. À passer à "true" seulement après
           # avoir vérifié que l'hôte est connu, sinon le déploiement échoue.
@@ -187,7 +220,6 @@ jobs:
           host: ${{ secrets.DEPLOY_HOST }}
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_KEY }}
-          passphrase: ${{ secrets.DEPLOY_KEY_PASS }}
           fingerprint: ${{ secrets.DEPLOY_FINGERPRINT }}
           port: 22
           script: |
@@ -297,6 +329,8 @@ jobs:
             DB_FAILED=0
             if [ ! -s "$ROOT/shared/.env" ]; then
               echo "::error::shared/.env absent ou vide : le site ne peut pas démarrer. Le créer (readme/deploiement.md), puis relancer ce déploiement."
+            elif ! grep -Eq "^WP_HOME=['\"]?https?://" "$ROOT/shared/.env"; then
+              echo "::error::shared/.env ne définit pas WP_HOME (attendu : WP_HOME='https://…' en début de ligne) : le site ne peut pas démarrer. Le corriger (readme/deploiement.md)."
             elif [ -z "$PHP_BIN" ]; then
               echo "::warning::Aucun PHP >= 8.5 en ligne de commande sur le serveur (défaut : $(php -v 2>/dev/null | head -1)). Activation des plugins et purge NON exécutés."
             elif [ -z "$WP_BIN" ]; then
@@ -342,6 +376,7 @@ jobs:
               echo "::error::Release en ligne, mais caches non purgés. À la main sur le serveur : php8.5 /usr/bin/wp rapkalin-cache flush (candidats essayés : $WP_CANDIDATES)."
               exit 1
             fi
+            [ "$DB_FAILED" = 1 ] || touch "$ROOT/shared/.release-complete"
             exit "$DB_FAILED"
 
       # Seul composer.lock est nécessaire ici (voir l'étape suivante) : on évite

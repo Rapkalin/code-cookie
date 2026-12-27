@@ -31,6 +31,11 @@ function code_cookie_filters(): array
         $family = $family instanceof WP_Term ? $family : null;
     }
 
+    // A family without subjects keeps the top row, with its way back to everything.
+    if ($family !== null && get_term_children($family->term_id, 'category') === []) {
+        $family = null;
+    }
+
     if ($family !== null) {
         $head = [
             'label' => $family->name,

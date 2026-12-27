@@ -47,9 +47,13 @@ function code_cookie_drop_self_pings(array &$links): void
  */
 function code_cookie_hide_users_from_rest(mixed $result, WP_REST_Server $server, WP_REST_Request $request): mixed
 {
-    if (!str_starts_with($request->get_route(), '/wp/v2/users') || current_user_can('edit_posts')) {
+    // The REST router matches routes case-insensitively.
+    if (!str_starts_with(strtolower($request->get_route()), '/wp/v2/users') || current_user_can('edit_posts')) {
         return $result;
     }
 
-    return new WP_Error('rest_forbidden', __('Accès refusé.', 'code-cookie'), ['status' => 401]);
+    // A bare WP_Error is a fatal error inside /batch/v1.
+    return rest_convert_error_to_response(
+        new WP_Error('rest_forbidden', __('Accès refusé.', 'code-cookie'), ['status' => 401])
+    );
 }
