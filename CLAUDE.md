@@ -94,8 +94,9 @@ terre pendant des heures.
 - **Nommage** : pas de variables de moins de 3 caractères ; booléens préfixés
   `is` / `has` / `can`.
 - ⚠️ **Pas encore de gate de qualité ici** : ni Pint, ni PHPCS, ni PHPStan, ni
-  tests, contrairement à LCDS. Ne pas annoncer un `composer check` qui n'existe
-  pas. À mettre en place quand Raphael l'arbitrera.
+  tests, contrairement à LCDS. La CI ne vérifie que la syntaxe PHP, les failles
+  connues, les secrets et les fichiers compilés. Ne pas annoncer un
+  `composer check` qui n'existe pas. À mettre en place quand Raphael l'arbitrera.
 
 ---
 
@@ -116,10 +117,7 @@ terre pendant des heures.
 - **Tout endpoint AJAX / REST public** vérifie un **nonce** et les capabilities.
 - **Jamais de secret en dur** dans le code : tout passe par le `.env`. Un secret
   committé = un secret à révoquer, même après suppression du commit.
-- ⚠️ **Dette connue** : `website/wp-config.php` porte les huit clés et sels
-  d'authentification **en dur**, aux valeurs d'exemple de WordPress
-  (`put your unique phrase here`). À déplacer dans le `.env` et à régénérer
-  **avant** toute remise en ligne.
+- Les huit clés et sels vivent dans le `.env`, uniques par environnement.
 - **Uploads** : allow-list d'extensions **et** vérification du type MIME réel.
 - **Ne pas modifier `website/wordpress-core/`** ni le contenu des extensions
   installées par Composer : ce sont des dépendances, écrasées à la prochaine
@@ -138,11 +136,11 @@ terre pendant des heures.
   `scripts/` restent hors de portée du serveur web.
 - Le cœur WordPress est installé par Composer dans `website/wordpress-core/`
   (non versionné), le `wp-content` est remplacé par `website/app/`.
-- Les extensions gratuites et le **thème parent** (`newsmatic`) viennent de
-  **wpackagist** et ne sont pas versionnés (voir `.gitignore`). Sont versionnés
-  ce qui porte le travail maison : l'extension
-  `website/app/plugins/info-bulle-block` et le thème enfant
-  `website/app/themes/newsmatic-child`.
+- Les extensions gratuites (**wpackagist**) et les modules maison `rapkalin-*`
+  (dépôts GitHub privés, `auth.json` requis) ne sont pas versionnés. Sont
+  versionnés ce qui porte le travail maison : l'extension
+  `website/app/plugins/info-bulle-block` et le thème
+  `website/app/themes/code-cookie`.
 - **Le thème de référence est déclaré une seule fois**, par `WP_DEFAULT_THEME`
   dans `website/wp-config.php`. `bin/init.sh` y réconcilie le thème que la base
   déclare : ne pas réintroduire de nom de thème en dur ailleurs.

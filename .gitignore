@@ -26,20 +26,26 @@ website/app/*
 !website/app/languages
 !website/app/themes/
 !website/app/mu-plugins/
+# Modules maison installés par Composer depuis leurs dépôts privés : seuls le
+# chargeur de Bedrock et nos greffons à plat sont versionnés.
+website/app/mu-plugins/rapkalin-*/
+
+# Jeton GitHub local de Composer pour les modules privés. Le dépôt est PUBLIC.
+auth.json
 !website/app/advanced-cache.php
-!website/app/object-cache.php
+!website/app/wp-cache-config.php
 
 #Plugins to ignore
 !website/app/plugins/
 website/app/plugins/advanced-custom-fields-pro
 website/app/plugins/akismet
-website/app/plugins/w3-total-cache
+website/app/plugins/wp-super-cache
 website/app/plugins/svg-support
 
 
 # Global gitignore setup
 # composer.lock EST versionné : il fige les versions déployées, et c'est lui que
-# la CI envoie à Watcha. L'ignorer rendrait les déploiements non reproductibles.
+# la CI envoie à Yojimo. L'ignorer rendrait les déploiements non reproductibles.
 .env
 .env.local
 website/.env

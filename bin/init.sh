@@ -71,7 +71,7 @@ fi
 #    l'échec plutôt que de bloquer le démarrage.
 # -----------------------------------------------------------------------------
 echo "==> [init] Droits d'écriture sur les dossiers de contenu"
-for DIR in website/app/uploads website/app/cache website/app/languages website/app/w3tc-config; do
+for DIR in website/app/uploads website/app/cache website/app/languages; do
     mkdir -p "$APP_DIR/$DIR"
     chown -R www-data:www-data "$APP_DIR/$DIR" 2>/dev/null || true
     chmod -R u+rwX,g+rwX "$APP_DIR/$DIR" 2>/dev/null || true
@@ -150,26 +150,14 @@ else
 fi
 
 # -----------------------------------------------------------------------------
-# 4) Cache pleine page (W3 Total Cache).
-#
-#    ⚠️ On ne DÉSACTIVE PAS l'extension : en se désactivant, elle SUPPRIME ses
-#    deux greffons `website/app/advanced-cache.php` et `object-cache.php`, qui
-#    sont VERSIONNÉS. Lancer la pile laissait donc deux suppressions dans
-#    l'arbre de travail, prêtes à être committées par mégarde — constaté le
-#    26/09/2026.
-#
-#    C'est WP_CACHE qui commande, et cela suffit : WordPress ne charge
-#    `advanced-cache.php` que si la constante vaut true (voir wp-config.php).
-#    Le cache pleine page est donc inerte en local sans toucher à l'extension.
+# 4) Cache pleine page (WP Super Cache) : toujours actif, allumé par PAGE_CACHE
+#    dans le .env. ⚠️ Ne pas le DÉSACTIVER : il viderait cache/ et réécrirait
+#    website/app/wp-cache-config.php, qui est versionné (readme/cache.md).
 # -----------------------------------------------------------------------------
-if [ "${WP_CACHE}" = "true" ]; then
-    echo "==> [init] WP_CACHE=true : cache pleine page ACTIF."
-    wp plugin activate w3-total-cache --allow-root >/dev/null 2>&1 \
-        || echo "!!! [init] Activation de W3 Total Cache échouée (ignoré)."
-else
-    echo "==> [init] WP_CACHE=false : cache pleine page inerte (extension laissée en l'état)."
-    wp cache flush --allow-root >/dev/null 2>&1 || true
-fi
+wp plugin activate wp-super-cache --allow-root >/dev/null 2>&1 \
+    || echo "!!! [init] Activation de WP Super Cache échouée (ignoré)."
+wp rapkalin-cache flush --allow-root >/dev/null 2>&1 || true
+echo "==> [init] Cache pleine page : PAGE_CACHE=${PAGE_CACHE:-false}"
 
 # -----------------------------------------------------------------------------
 # 5) Thème. La BASE fait foi — sauf quand elle désigne un thème qui n'est plus

@@ -14,6 +14,18 @@
     ],
     "repositories": [
         {
+            "type": "vcs",
+            "url": "https://github.com/Rapkalin/rapkalin-cache"
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/Rapkalin/rapkalin-mail"
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/Rapkalin/rapkalin-security"
+        },
+        {
             "type": "composer",
             "url": "https://wpackagist.org",
             "only": [
@@ -24,14 +36,19 @@
     ],
     "require": {
         "php": ">=8.5",
-        "johnpbloch/wordpress": "^7.1",
-        "composer/installers": "^2.3",
-        "vlucas/phpdotenv": "^5.8",
-        "wpackagist-plugin/w3-total-cache": "^2.4",
+        "johnpbloch/wordpress": "^7.2.0",
+        "composer/installers": "^2.4",
+        "vlucas/phpdotenv": "^5.8.1",
         "wpackagist-plugin/akismet": "^5.2",
-        "wpackagist-plugin/svg-support": "^2.5",
+        "wpackagist-plugin/svg-support": "^2.6.5",
         "ext-dom": "*",
-        "ext-libxml": "*"
+        "ext-libxml": "*",
+        "rapkalin/rapkalin-mail": "^1.0",
+        "rapkalin/rapkalin-security": "^1.2",
+        "roots/bedrock-autoloader": "^1.1",
+        "rapkalin/rapkalin-cache": "^1.0",
+        "wpackagist-plugin/wp-super-cache": "^3.0",
+        "oscarotero/env": "^2.1.1"
     },
     "require-dev": {
         "roave/security-advisories": "dev-latest",
@@ -49,12 +66,15 @@
             "composer/installers": true
         },
         "platform": {
-            "php": "8.5.12"
+            "php": "8.5.14"
         }
     },
     "extra": {
         "wordpress-install-dir": "website/wordpress-core",
         "installer-paths": {
+            "website/app/mu-plugins/{$name}/": [
+                "type:wordpress-muplugin"
+            ],
             "website/app/themes/{$name}/": [
                 "type:wordpress-theme"
             ],

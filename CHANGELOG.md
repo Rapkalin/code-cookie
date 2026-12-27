@@ -11,7 +11,19 @@ tag Git de la mise en production. `bin/release.sh` tient les trois en phase.
 
 ## [Unreleased]
 
+### Added
+- **Modules `rapkalin-mail`, `rapkalin-security` et `rapkalin-cache`**, installés
+  par Composer depuis des dépôts privés : envoi des e-mails, connexion masquée
+  (`LOGIN_SLUG`) et tentatives limitées, purge du cache de page.
+- **En-têtes de sécurité, compression et cache navigateur** dans `.htaccess`, CSP
+  en Report-Only, fichiers sensibles refusés.
+- **CI et déploiement refaits** (`ci.yml`, `codeql.yml`, `deploy*.yml`) sur le
+  modèle d'Optelya ; `readme/deploiement.md` et `readme/cache.md`.
+
 ### Removed
+- **W3 Total Cache**, remplacé par WP Super Cache (`PAGE_CACHE` dans le `.env`,
+  à la place de `WP_CACHE`), et le greffon `code-cookie-local-mail.php`, repris
+  par `rapkalin-mail`.
 - **Ménage des extensions** : jetpack, wp-ulike, google-site-kit, hello-dolly,
   dashboard-widgets-suite, imagemagick-engine, code-syntax-block,
   advanced-accordion-block, et les inactives translatepress-multilingual et
@@ -28,11 +40,16 @@ tag Git de la mise en production. `bin/release.sh` tient les trois en phase.
   chargement des images disparaît.
 
 ### Changed
+- **WordPress 7.2.0** (db_version 64486), PHP épinglé à 8.5.14,
+  `composer/installers` 2.4 et `vlucas/phpdotenv` 5.8.1 (failles corrigées),
+  svg-support 2.6.5.
+- **Extensions et thèmes ne se modifient plus depuis l'admin**
+  (`DISALLOW_FILE_MODS`) : tout passe par Composer et Git.
 - **PHP 8.5** (depuis 8.3, en passant par 8.4 sans entrée ici) : plancher de
   `composer.json`, `config.platform.php` épinglé à 8.5.12, image Docker,
   workflows. Prérequis des modules `rapkalin-*`. Aucune dépréciation du cœur,
   du thème, d'ACF Pro, d'Akismet ni de svg-support ; seul W3 Total Cache en
-  lève, et il est remplacé à l'étape suivante.
+  lève, et il a été remplacé depuis.
 - **WordPress 6.7.1 → 7.1.4**, base mise à niveau (db_version 61833),
   traductions françaises du cœur et des extensions rafraîchies.
   `composer/installers` 1.12 → 2.3, `vlucas/phpdotenv` 5.8, akismet 5.7.2,
@@ -52,6 +69,8 @@ tag Git de la mise en production. `bin/release.sh` tient les trois en phase.
   l'iframe déposait des traceurs avant tout clic.
 
 ### Fixed
+- **Tweets collés dans un article** : le script de Twitter, qui dépose des traceurs
+  avant tout clic, n'est plus émis. La citation et son lien restent.
 - `scripts/import-db.php` et `scripts/import-prod-db-for-preprod.php`
   désactivaient la première extension active (ACF Pro) quand Jetpack était
   absent de la base.

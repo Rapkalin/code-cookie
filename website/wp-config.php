@@ -19,6 +19,13 @@ if (! file_exists(DIR_VENDOR . 'autoload.php')) {
 require_once DIR_VENDOR . 'autoload.php';
 
 /**
+ * phpdotenv fills $_ENV but not getenv(), which is all Env\env() reads by
+ * default: without this, the rapkalin-* modules ignore LOGIN_SLUG and SMTP_*
+ * without any error.
+ */
+Env\Env::$options |= Env\Env::USE_ENV_ARRAY;
+
+/**
  * The .env lives in the docroot on the server (website/.env, a symlink to
  * shared/.env, which survives deployments) and at the repository root in local
  * development — there is no shared/ on a dev machine.
@@ -111,22 +118,23 @@ define('WP_ENV', (string) code_cookie_env('WP_ENV', 'production'));
 define('WP_ENVIRONMENT_TYPE', WP_ENV === 'development' ? 'local' : WP_ENV);
 
 /**
- * Full-page cache (W3 Total Cache). The advanced-cache.php drop-in is only
- * loaded when this constant is true, which is what keeps the plugin out of the
- * way in local development.
+ * Full-page cache (WP Super Cache), see readme/cache.md.
+ *
+ * WP_CACHE stays true everywhere: when it is false, or when the name WPCACHEHOME
+ * is missing from this file, the plugin writes its own define() here. The cache
+ * itself is switched by PAGE_CACHE in the .env.
  */
+define('WP_CACHE', true);
+define('WPCACHEHOME', WP_CONTENT_DIR . '/plugins/wp-super-cache/');
 
 define('DISABLE_WP_CRON', code_cookie_env('DISABLE_WP_CRON', false) === true);
 
 /**
  * Hardening. Updates go through Composer and Git, never through the admin: a
  * compromised account must not be able to write PHP to the server.
- *
- * DISALLOW_FILE_MODS is deliberately NOT set: W3 Total Cache writes its own
- * drop-ins and its w3tc-config directory at activation, and would fail
- * silently without write access.
  */
 define('DISALLOW_FILE_EDIT', true);
+define('DISALLOW_FILE_MODS', true);
 define('AUTOMATIC_UPDATER_DISABLED', true);
 
 /**
