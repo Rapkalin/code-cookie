@@ -55,6 +55,12 @@
   RewriteRule ^app/uploads/.*\.(php|phtml|phar)$ - [F,L,NC]
 </IfModule>
 
+# WP-Cron : lancé par le cron du serveur en PHP CLI (readme/deploiement.md),
+# jamais par une visite.
+<Files "wp-cron.php">
+  Require all denied
+</Files>
+
 # XML-RPC : point d'entrée classique du bruteforce et de l'amplification
 # pingback. Également désactivé côté PHP (thème, inc/security.php).
 <Files "xmlrpc.php">
