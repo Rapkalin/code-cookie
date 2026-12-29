@@ -45,8 +45,24 @@ Partir de `.env.example`. À changer :
 - `MAIL_FROM` : une vraie adresse du domaine, dans tous les cas ;
 - `SMTP_HOST=''` pour régler l'envoi dans *Réglages → Email*, sinon le bloc
   `SMTP_*` complet. **Ne pas laisser `mailpit`** ;
-- `DISABLE_WP_CRON='true'`, avec une tâche planifiée IONOS qui appelle
-  `https://<domaine>/wordpress-core/wp-cron.php` toutes les 15 minutes.
+- `DISABLE_WP_CRON='true'`, avec la tâche planifiée ci-dessous.
+
+## Tâches planifiées
+
+`.htaccess` refuse `wp-cron.php` depuis un navigateur : c'est le cron du serveur
+qui le lance. `crontab -e`, puis ajouter à la fin, sur **une seule ligne** :
+
+```
+*/15 * * * * /usr/bin/php8.5-cli /kunden/homepages/27/d471972429/htdocs/prod-codecookie/website/wordpress-core/wp-cron.php >/dev/null 2>&1
+```
+
+Contrôler ensuite que plus aucune tâche n'est en retard :
+
+```
+cd ~/prod-codecookie
+export uiwpcli_PHP_FLAVOR=php8.5
+wp cron event list
+```
 
 Retirer les blocs Docker et `PROD_*`, propres au poste de dev.
 
