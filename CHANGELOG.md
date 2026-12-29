@@ -11,6 +11,14 @@ tag Git de la mise en production. `bin/release.sh` tient les trois en phase.
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-29
+
+### Changed
+- **WP-Cron** : `wp-cron.php` refusé depuis un navigateur, lancé par le cron du
+  serveur (`readme/deploiement.md`).
+
+## [2.0.0] - 2026-12-28
+
 ### Added
 - **Modules `rapkalin-mail`, `rapkalin-security` et `rapkalin-cache`**, installés
   par Composer depuis des dépôts privés : envoi des e-mails, connexion masquée
@@ -101,7 +109,7 @@ tag Git de la mise en production. `bin/release.sh` tient les trois en phase.
 - **Pagination des listes** : le cœur pose aussi la classe `page-numbers` sur
   la liste, qui prenait le style d'une pastille et empilait les numéros.
 
-## [2.0.0] - 2026-10-09
+Refonte du thème, préparée le 2026-10-09 :
 
 Refonte complète du site autour de l'identité Code Cookie. **Version majeure :
 l'ancien thème est supprimé et le contenu de certains articles a été réécrit.**
