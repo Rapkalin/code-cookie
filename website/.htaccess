@@ -68,36 +68,19 @@
 </Files>
 
 # -----------------------------------------------------------------------------
-# En-têtes de sécurité. `always` couvre aussi les réponses d'erreur (404, 500).
+# En-têtes des fichiers statiques. Ceux des pages sont envoyés par
+# website/wp-config.php : IONOS n'applique pas `Header` aux réponses de PHP.
+# `Header unset` évite le doublon là où Apache voit aussi celles-ci (local).
 # -----------------------------------------------------------------------------
 <IfModule mod_headers.c>
   Header always unset X-Powered-By
   Header unset X-Powered-By
+  Header unset X-Content-Type-Options
   Header always set X-Content-Type-Options "nosniff"
-  Header always set Referrer-Policy "strict-origin-when-cross-origin"
-  Header always set Permissions-Policy "geolocation=(), camera=(), microphone=(), payment=()"
-  Header always set X-Frame-Options "SAMEORIGIN"
-  Header always set Cross-Origin-Opener-Policy "same-origin"
-
-  # HTTPS imposé au navigateur pendant un an. Sans includeSubDomains : un futur sous-domaine sans certificat
-  # deviendrait inaccessible. Ignoré sur http (site local).
+  # Sans includeSubDomains : un sous-domaine sans certificat deviendrait
+  # inaccessible. Ignoré sur http (site local).
+  Header unset Strict-Transport-Security
   Header always set Strict-Transport-Security "max-age=31536000"
-
-  # ---------------------------------------------------------------------------
-  # CSP en Report-Only, FRONT UNIQUEMENT.
-  # script-src : les empreintes sont celles des scripts inline du site, dans
-  # l'ordre le préchargement du cœur (peut changer avec WordPress), la bascule
-  # clair/sombre (thème, inc/scheme.php) et l'horodatage d'Akismet.
-  # img-src : avatars Gravatar des commentaires.
-  # L'admin et le login vivent sous /wordpress-core/ et reposent sur du script
-  # inline / eval (Gutenberg) : la CSP y est retirée.
-  # Passage en enforce : parcourir chaque template console ouverte, corriger les
-  # violations, puis retirer le suffixe -Report-Only.
-  # ---------------------------------------------------------------------------
-  # La condition `expr=` de mod_headers restreint l'en-tête au front. Un bloc
-  # <If> ferait la même chose mais exige `AllowOverride All` : refusé, il ferait
-  # tomber tout le site en 500. `expr=` relève de FileInfo, comme Header.
-  Header always set Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'sha256-bGhVimEl854lDUG0pBeyWyhMdTx+q4IpFkvMxPWQ4uc=' 'sha256-+Ubg/MfxbbrIvr4h5c5AmRn46pPSHobgtSwltlClOio=' 'sha256-tTDHel5JBjUAqCdz5EC4kcwGebIOmBZYVD8QCRiUt6I='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://secure.gravatar.com; font-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'" "expr=%{REQUEST_URI} !~ m#^/wordpress-core/#"
 </IfModule>
 
 # -----------------------------------------------------------------------------

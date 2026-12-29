@@ -13,6 +13,37 @@
 // First, so that a failure below never shows the server's paths.
 ini_set('display_errors', '0');
 
+/**
+ * Sent from here and not from .htaccess: IONOS ignores `Header` directives on
+ * PHP responses. Before wp-settings.php, so that cached pages carry them too.
+ */
+if (PHP_SAPI !== 'cli') {
+    header_remove('X-Powered-By');
+    header('X-Content-Type-Options: nosniff');
+    header('Strict-Transport-Security: max-age=31536000');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('Permissions-Policy: geolocation=(), camera=(), microphone=(), payment=()');
+    header('X-Frame-Options: SAMEORIGIN');
+    header('Cross-Origin-Opener-Policy: same-origin');
+
+    // The admin relies on inline scripts and eval. The hashes are, in order: core
+    // speculation rules, the colour scheme (inc/scheme.php), Akismet's timestamp.
+    if (!str_starts_with((string) ($_SERVER['REQUEST_URI'] ?? ''), '/wordpress-core/')) {
+        header('Content-Security-Policy-Report-Only: ' . implode('; ', [
+            "default-src 'self'",
+            "script-src 'self' 'sha256-bGhVimEl854lDUG0pBeyWyhMdTx+q4IpFkvMxPWQ4uc=' 'sha256-+Ubg/MfxbbrIvr4h5c5AmRn46pPSHobgtSwltlClOio=' 'sha256-tTDHel5JBjUAqCdz5EC4kcwGebIOmBZYVD8QCRiUt6I='",
+            "style-src 'self' 'unsafe-inline'",
+            "img-src 'self' data: https://secure.gravatar.com",
+            "font-src 'self'",
+            "connect-src 'self'",
+            "frame-ancestors 'self'",
+            "base-uri 'self'",
+            "object-src 'none'",
+            "form-action 'self'",
+        ]));
+    }
+}
+
 define('DIR_VENDOR', __DIR__ . '/vendor/');
 
 if (! file_exists(DIR_VENDOR . 'autoload.php')) {
