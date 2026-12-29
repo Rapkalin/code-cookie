@@ -11,6 +11,12 @@ tag Git de la mise en production. `bin/release.sh` tient les trois en phase.
 
 ## [Unreleased]
 
+## [2.0.2] - 2026-12-29
+
+### Fixed
+- **En-têtes de sécurité** absents des pages en production : IONOS n'applique pas
+  `Header` aux réponses de PHP. Ils partent maintenant de `wp-config.php`.
+
 ## [2.0.1] - 2026-12-29
 
 ### Changed
