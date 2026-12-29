@@ -59,18 +59,25 @@ function code_cookie_content_image_source(string $content, array $block): string
     $size = (string) ($block['attrs']['sizeSlug'] ?? 'full');
     $source = $imageId !== 0 ? wp_get_attachment_image_src($imageId, $size) : false;
 
-    if (!is_array($source)) {
+    $processor = new WP_HTML_Tag_Processor($content);
+    if (!$processor->next_tag('img') || $processor->get_attribute('width') !== null) {
         return $content;
     }
 
     $uploads = wp_get_upload_dir();
-    $file = str_replace($uploads['baseurl'], $uploads['basedir'], $source[0]);
-    if (!file_exists($file)) {
+    $url = is_array($source) ? $source[0] : (string) $processor->get_attribute('src');
+    $file = str_replace($uploads['baseurl'], $uploads['basedir'], $url);
+    if (!str_starts_with($file, $uploads['basedir']) || !file_exists($file)) {
         return $content;
     }
 
-    $processor = new WP_HTML_Tag_Processor($content);
-    if ($processor->next_tag('img') && $processor->get_attribute('width') === null) {
+    // Blocks saved without a media id only know their address.
+    if (!is_array($source)) {
+        $dimensions = wp_getimagesize($file);
+        $source = is_array($dimensions) ? [$url, $dimensions[0], $dimensions[1]] : null;
+    }
+
+    if (is_array($source)) {
         $processor->set_attribute('src', $source[0]);
         $processor->set_attribute('width', (string) $source[1]);
         $processor->set_attribute('height', (string) $source[2]);

@@ -8,6 +8,10 @@
 
 .cc-prose > header { margin-bottom: 1.5rem; }
 
+/* Core prints captions in #555, unreadable on the dark scheme. */
+.entry-content figcaption { color: var(--cc-ink-soft); }
+.entry-content .info-bulle-component figcaption { color: inherit; }
+
 .entry-content {
   a {
     text-decoration: underline;
