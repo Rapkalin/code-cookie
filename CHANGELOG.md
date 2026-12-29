@@ -11,6 +11,17 @@ tag Git de la mise en production. `bin/release.sh` tient les trois en phase.
 
 ## [Unreleased]
 
+## [2.0.3] - 2026-12-29
+
+### Changed
+- **CSP bloquante** pour les visiteurs ; Report-Only sur la page de connexion et
+  pour les comptes connectés.
+
+### Fixed
+- Légendes d'images illisibles en mode sombre (contraste 2,02).
+- Dimensions des images insérées sans identifiant de média.
+- Contenu (en base) : liens « ici » et « lien », liens morts, niveaux de titre.
+
 ## [2.0.2] - 2026-12-29
 
 ### Fixed

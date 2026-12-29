@@ -134,7 +134,7 @@ n'est pas restaurée : l'exporter avant chaque montée de version du cœur.
 ## En-têtes de sécurité
 
 Ceux des pages sont dans `website/wp-config.php`, ceux des fichiers statiques dans
-`website/.htaccess` : IONOS n'applique pas `Header` aux réponses de PHP. La CSP est en **Report-Only** : elle signale
-dans la console sans bloquer. Elle porte l'empreinte des trois scripts
+`website/.htaccess` : IONOS n'applique pas `Header` aux réponses de PHP. La CSP est **bloquante pour les visiteurs**, et
+en Report-Only sur la page de connexion et pour les comptes connectés. Elle porte l'empreinte des trois scripts
 inline : une mise à jour de WordPress ou d'Akismet, ou une modification de
 `inc/scheme.php`, peut obliger à la recalculer (la console donne la nouvelle).

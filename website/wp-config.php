@@ -25,23 +25,6 @@ if (PHP_SAPI !== 'cli') {
     header('Permissions-Policy: geolocation=(), camera=(), microphone=(), payment=()');
     header('X-Frame-Options: SAMEORIGIN');
     header('Cross-Origin-Opener-Policy: same-origin');
-
-    // The admin relies on inline scripts and eval. The hashes are, in order: core
-    // speculation rules, the colour scheme (inc/scheme.php), Akismet's timestamp.
-    if (!str_starts_with((string) ($_SERVER['REQUEST_URI'] ?? ''), '/wordpress-core/')) {
-        header('Content-Security-Policy-Report-Only: ' . implode('; ', [
-            "default-src 'self'",
-            "script-src 'self' 'sha256-bGhVimEl854lDUG0pBeyWyhMdTx+q4IpFkvMxPWQ4uc=' 'sha256-+Ubg/MfxbbrIvr4h5c5AmRn46pPSHobgtSwltlClOio=' 'sha256-tTDHel5JBjUAqCdz5EC4kcwGebIOmBZYVD8QCRiUt6I='",
-            "style-src 'self' 'unsafe-inline'",
-            "img-src 'self' data: https://secure.gravatar.com",
-            "font-src 'self'",
-            "connect-src 'self'",
-            "frame-ancestors 'self'",
-            "base-uri 'self'",
-            "object-src 'none'",
-            "form-action 'self'",
-        ]));
-    }
 }
 
 define('DIR_VENDOR', __DIR__ . '/vendor/');
@@ -88,6 +71,34 @@ function code_cookie_env(string $name, mixed $default = null): mixed
         'false' => false,
         default => $value,
     };
+}
+
+/**
+ * CSP. The hashes are, in order: core speculation rules, the colour scheme
+ * (inc/scheme.php), Akismet's timestamp. Enforced for visitors only: the login
+ * page and the admin bar rely on inline scripts, the admin on eval.
+ */
+if (PHP_SAPI !== 'cli') {
+    $request_path = (string) ($_SERVER['REQUEST_URI'] ?? '');
+    $login_slug = trim((string) code_cookie_env('LOGIN_SLUG', ''), '/');
+    $is_login = $login_slug !== '' && strcasecmp(trim(explode('?', $request_path, 2)[0], '/'), $login_slug) === 0;
+    $is_logged_in = preg_grep('/^wordpress_logged_in_/', array_map('strval', array_keys($_COOKIE))) !== [];
+
+    if (!str_starts_with($request_path, '/wordpress-core/')) {
+        $csp_header = $is_login || $is_logged_in ? 'Content-Security-Policy-Report-Only' : 'Content-Security-Policy';
+        header($csp_header . ': ' . implode('; ', [
+            "default-src 'self'",
+            "script-src 'self' 'sha256-bGhVimEl854lDUG0pBeyWyhMdTx+q4IpFkvMxPWQ4uc=' 'sha256-+Ubg/MfxbbrIvr4h5c5AmRn46pPSHobgtSwltlClOio=' 'sha256-tTDHel5JBjUAqCdz5EC4kcwGebIOmBZYVD8QCRiUt6I='",
+            "style-src 'self' 'unsafe-inline'",
+            "img-src 'self' data: https://secure.gravatar.com",
+            "font-src 'self'",
+            "connect-src 'self'",
+            "frame-ancestors 'self'",
+            "base-uri 'self'",
+            "object-src 'none'",
+            "form-action 'self'",
+        ]));
+    }
 }
 
 /**
