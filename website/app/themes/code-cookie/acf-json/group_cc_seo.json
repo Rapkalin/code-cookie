@@ -1,0 +1,27 @@
+{
+  "key": "group_cc_seo",
+  "title": "Moteurs de recherche",
+  "fields": [
+    {
+      "key": "field_cc_seo_title",
+      "label": "Titre court",
+      "name": "seo_title",
+      "type": "text",
+      "instructions": "Pour l'onglet, Google et les partages. Vide = le titre de l'article. Le titre affiché sur la page ne change pas.",
+      "required": 0,
+      "maxlength": 65
+    }
+  ],
+  "location": [
+    [{ "param": "post_type", "operator": "==", "value": "post" }],
+    [{ "param": "post_type", "operator": "==", "value": "page" }]
+  ],
+  "menu_order": 0,
+  "position": "side",
+  "style": "default",
+  "label_placement": "top",
+  "instruction_placement": "label",
+  "active": true,
+  "description": "",
+  "modified": 1798700000
+}

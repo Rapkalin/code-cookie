@@ -33,6 +33,8 @@ website/app/mu-plugins/rapkalin-*/
 # Jeton GitHub local de Composer pour les modules privés. Le dépôt est PUBLIC.
 auth.json
 !website/app/advanced-cache.php
+!website/app/php-error.php
+!website/app/db-error.php
 !website/app/wp-cache-config.php
 
 #Plugins to ignore

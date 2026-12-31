@@ -11,11 +11,13 @@ if (!defined('ABSPATH')) {
 }
 
 const CODE_COOKIE_DESCRIPTION_LENGTH = 160;
+const CODE_COOKIE_TITLE_LENGTH = 65;
 
 add_action('init', 'code_cookie_page_excerpts');
 add_action('wp_head', 'code_cookie_seo_tags', 5);
 add_action('wp_head', 'code_cookie_structured_data', 6);
 add_filter('document_title_parts', 'code_cookie_disambiguate_title');
+add_filter('document_title_parts', 'code_cookie_short_title', 20);
 add_action('template_redirect', 'code_cookie_redirect_paged_home');
 
 /**
@@ -318,6 +320,29 @@ function code_cookie_disambiguate_title(array $parts): array
 
     if ($object instanceof WP_Term) {
         $parts['title'] = code_cookie_term_title($object);
+    }
+
+    return $parts;
+}
+
+/**
+ * The "Titre court" field wins, then the site name goes when the whole is still
+ * longer than what search engines display.
+ *
+ * @param array<string, string> $parts
+ * @return array<string, string>
+ */
+function code_cookie_short_title(array $parts): array
+{
+    if (is_singular() || is_home()) {
+        $short = trim((string) get_post_meta(get_queried_object_id(), 'seo_title', true));
+        if ($short !== '') {
+            $parts[is_front_page() ? 'tagline' : 'title'] = $short;
+        }
+    }
+
+    if (isset($parts['site']) && mb_strlen(code_cookie_plain_text(implode(' – ', $parts))) > CODE_COOKIE_TITLE_LENGTH) {
+        unset($parts['site']);
     }
 
     return $parts;

@@ -12,7 +12,7 @@ Le projet tourne dans Docker. Aucun PHP, Composer, MySQL ni vHost Apache n'est
 requis sur la machine.
 
 ```
-git clone git@github.com:Rapkalin/explain-code.git .
+git clone git@github.com:Rapkalin/code-cookie.git .
 cp .env.example .env
 docker compose up -d
 ```
@@ -24,7 +24,7 @@ connus : voir **[readme/docker.md](readme/docker.md)**.
 The theme is `website/app/themes/code-cookie`. `style.css` and `assets/js/prism.js` are compiled **and** versioned: run `npm run build:css` / `npm run build:prism` in the theme and commit the result, the CI refuses a stale file.
 
 ## TRANSLATIONS
-The explain-code.pot file is the website's base language 
+The code-cookie.pot file is the website's base language 
 - Download and open the free [poedit](https://poedit.net/) software
 - Translation functions to use:
   - __: Translate
@@ -34,12 +34,12 @@ The explain-code.pot file is the website's base language
 ### ADD A NEW LANGUAGE
 If the translation file doesn't exist in the language you want:
 - Open the Poedit software
-- Create a new file from the _explain-code.pot_ file to retrieve all words to translate
+- Create a new file from the _code-cookie.pot_ file to retrieve all words to translate
 - Name it with the code needed code langage. Example: en_US
 
 ### ADD A NEW WORD TO TRANSLATE
 If you want to add a new word to translate:
-- Open the _explain-code.pot_ file with [poedit](https://poedit.net/)
+- Open the _code-cookie.pot_ file with [poedit](https://poedit.net/)
 - Go to the translate (or catalog) menu
 - Click on update source code to retrieve all new translations added in the code
 
