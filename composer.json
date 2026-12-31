@@ -1,7 +1,7 @@
 {
-    "name": "rapkalin/explain-code",
-    "description": "Blog - explain code to me - by Noweh and Rapkalin",
-    "version": "2.0.3",
+    "name": "rapkalin/code-cookie",
+    "description": "Code Cookie, blog de développement web, par Noweh et Rapkalin",
+    "version": "2.1.0",
     "authors": [
         {
             "name": "Rapkalin",

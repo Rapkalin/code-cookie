@@ -16,6 +16,7 @@ demander un décodage.
 | Pagination | La fournée suivante | Dit ce qu'elle fait sans dire « page 2 » |
 | Recherche vide | Pas une miette. | Court, suivi d'une porte de sortie |
 | Erreur 404 | Ce cookie a expiré. | Expiration web et gâteau mangé, à la fois |
+| Erreur 500 | Le four est en panne. | Dit que c'est chez nous, et que ça se répare |
 | Commentaires | Laisser une miette | — |
 
 ## Écartés, et pourquoi

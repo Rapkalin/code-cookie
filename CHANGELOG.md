@@ -11,6 +11,22 @@ tag Git de la mise en production. `bin/release.sh` tient les trois en phase.
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-31
+
+### Added
+- **Page 500** au style du site (`website/app/php-error.php`), servie aussi quand la
+  base de données ne répond plus (`db-error.php`).
+- Champ « Titre court » sur les articles et les pages, pour l'onglet et les moteurs
+  de recherche.
+
+### Changed
+- **Page 404** conforme à la maquette.
+- Le nom du site est retiré des titres de page de plus de 65 caractères.
+- `composer.json` : `rapkalin/code-cookie` remplace l'ancien nom.
+
+### Fixed
+- Contenu (en base) : photo déformée de l'article Predis.
+
 ## [2.0.3] - 2026-12-29
 
 ### Changed
@@ -173,5 +189,9 @@ l'ancien thème est supprimé et le contenu de certains articles a été réécr
 - Bascule d'affichage : l'icône était figée sur le cookie croqué, quel que soit
   le mode.
 
-[Unreleased]: https://github.com/Rapkalin/explain-code/compare/2.0.0...HEAD
-[2.0.0]: https://github.com/Rapkalin/explain-code/compare/1.0.3...2.0.0
+[Unreleased]: https://github.com/Rapkalin/code-cookie/compare/2.1.0...HEAD
+[2.1.0]: https://github.com/Rapkalin/code-cookie/compare/2.0.3...2.1.0
+[2.0.3]: https://github.com/Rapkalin/code-cookie/compare/2.0.2...2.0.3
+[2.0.2]: https://github.com/Rapkalin/code-cookie/compare/2.0.1...2.0.2
+[2.0.1]: https://github.com/Rapkalin/code-cookie/compare/2.0.0...2.0.1
+[2.0.0]: https://github.com/Rapkalin/code-cookie/compare/1.0.3...2.0.0

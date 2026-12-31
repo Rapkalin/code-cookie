@@ -138,3 +138,12 @@ Ceux des pages sont dans `website/wp-config.php`, ceux des fichiers statiques da
 en Report-Only sur la page de connexion et pour les comptes connectés. Elle porte l'empreinte des trois scripts
 inline : une mise à jour de WordPress ou d'Akismet, ou une modification de
 `inc/scheme.php`, peut obliger à la recalculer (la console donne la nouvelle).
+
+## Pages d'erreur
+
+`website/app/php-error.php` (erreur PHP fatale) et `website/app/db-error.php` (base
+injoignable) sont des fichiers que WordPress charge de lui-même. Ils sont versionnés
+et partent avec le reste du code.
+
+- WordPress peut être à moitié chargé : n'y appeler aucune de ses fonctions.
+- L'éditeur reçoit du JSON ; en ligne de commande, WP-CLI affiche l'erreur lui-même.

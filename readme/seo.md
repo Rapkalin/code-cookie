@@ -5,6 +5,7 @@ Pas d'extension : tout est dans `inc/seo.php` du thème.
 | Élément | Source |
 | --- | --- |
 | Description | extrait de l'article ou de la page, description de la catégorie, biographie de l'auteur, sinon une phrase générée |
+| Titre de la page | champ « Titre court » de l'article, sinon son titre ; au-delà de 65 caractères, le nom du site est retiré |
 | Image de partage | image à la une, sinon `assets/images/share.png` |
 | Titre d'une catégorie enfant | « Backend (Astuces) », pour distinguer les homonymes |
 | Données structurées | Organization, WebSite, BlogPosting, ProfilePage, BreadcrumbList |
